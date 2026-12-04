@@ -48,6 +48,7 @@ import { ref, update } from "firebase/database";
 import { db } from "../../utils/firebaseConfig";
 import { useSound } from "../../hooks/useSound";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
+import { PlayerStatsCard } from "../../components/PlayerStatsCard";
 import { IoAlertCircle } from "react-icons/io5";
 import confetti from "canvas-confetti";
 
@@ -1128,7 +1129,13 @@ export const AdminLive = () => {
                 )}
 
                 {/* Hero Player Photo - Responsive height */}
-                <div className="relative w-full h-40 sm:h-52 lg:h-60 xl:h-72 bg-gradient-to-br from-primary to-accent flex-shrink-0">
+                <div
+                  className={`relative w-full bg-gradient-to-br from-primary to-accent flex-shrink-0 ${
+                    currentPlayer.stats
+                      ? "h-40 sm:h-52 lg:h-44 xl:h-52 [@media(min-height:1000px)]:xl:h-72 [@media(max-height:800px)]:lg:h-28"
+                      : "h-40 sm:h-52 lg:h-60 xl:h-72"
+                  }`}
+                >
                   {/* Initial as background fallback */}
                   <div className="absolute inset-0 flex items-center justify-center">
                     <span className="text-5xl sm:text-6xl lg:text-7xl font-bold text-white/30">
@@ -1206,6 +1213,17 @@ export const AdminLive = () => {
                     </div>
                   )}
                 </div>
+
+                {/* Career stats - fills the rest of the card, scrolls on short screens */}
+                {currentPlayer.stats && (
+                  <div className="flex-1 min-h-0 overflow-y-auto border-t border-border px-3 py-2.5 sm:px-4">
+                    <PlayerStatsCard
+                      key={currentPlayer.id}
+                      stats={currentPlayer.stats}
+                      variant="compact"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Navigation - Hidden on mobile when in bidding mode */}

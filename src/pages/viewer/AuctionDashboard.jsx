@@ -11,6 +11,7 @@ import {
 import { ROUTES } from "../../constants/routes";
 import { IoArrowBack, IoClose } from "react-icons/io5";
 import { LiveBidAmount } from "../../components/LiveBidAmount";
+import { PlayerStatsCard } from "../../components/PlayerStatsCard";
 import pcLogo from "/images/PCL Logo.png";
 
 export const AuctionDashboard = () => {
@@ -88,30 +89,6 @@ export const AuctionDashboard = () => {
     (liveCurrentPlayerId !== null && liveCurrentPlayerId !== undefined) ||
     isAuctionPaused ||
     isAuctionComplete;
-
-  const currentPlayerStats = useMemo(() => {
-    const stats = currentPlayer?.stats;
-    if (!stats) return null;
-
-    const batting = stats.batting || {};
-    const bowling = stats.bowling || {};
-    const highlights = stats.highlights || {};
-
-    return {
-      batting: {
-        matches: batting.matches ?? 0,
-        runs: batting.runs ?? 0,
-        strikeRate: batting.strikeRate ?? highlights.battingStrikeRate ?? 0,
-        average: batting.average ?? highlights.battingAverage ?? 0,
-      },
-      bowling: {
-        matches: bowling.matches ?? 0,
-        wickets: bowling.wickets ?? highlights.bowlingWickets ?? 0,
-        economy: bowling.economy ?? highlights.bowlingEconomy ?? 0,
-        average: bowling.average ?? highlights.bowlingAverage ?? 0,
-      },
-    };
-  }, [currentPlayer?.stats]);
 
   // Filter players by group
   const filteredPlayers =
@@ -218,7 +195,7 @@ export const AuctionDashboard = () => {
         {/* Main Grid */}
         <div className="grid lg:grid-cols-3 gap-6 mb-8">
           {/* Current Player Section (Left) */}
-          <div className="lg:col-span-1">
+          <div className="order-1 lg:col-span-1">
             {currentPlayer && currentGroup ? (
               <div className="bg-white rounded-lg shadow-lg overflow-hidden card-hover">
                 {/* Hero Player Photo */}
@@ -303,7 +280,7 @@ export const AuctionDashboard = () => {
           </div>
 
           {/* Current Bid Section (Center) */}
-          <div className="lg:col-span-1">
+          <div className="order-2 lg:col-span-1">
             <div className="bg-gradient-to-br from-primary to-accent rounded-lg shadow-lg p-4 sm:p-8 text-white h-full flex flex-col justify-center items-center text-center">
               <p className="text-base sm:text-lg mb-3 sm:mb-4 opacity-90">
                 {currentPlayer?.soldTo
@@ -336,94 +313,11 @@ export const AuctionDashboard = () => {
                    </p>
                  </div>
                )}
-
-               {currentPlayerStats && (
-                 <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
-                   <div className="bg-white/15 border border-white/25 rounded-xl p-4 text-left">
-                     <p className="text-secondary text-xs uppercase tracking-[0.18em] mb-3">
-                       Batting Spotlight
-                     </p>
-                     <div className="space-y-2">
-                       <p className="flex justify-between gap-4 text-sm">
-                         <span className="text-white/80">Matches</span>
-                         <span className="font-bold text-base">
-                           {currentPlayerStats.batting.matches}
-                         </span>
-                       </p>
-                       <p className="flex justify-between gap-4 text-sm">
-                         <span className="text-white/80">Runs</span>
-                         <span className="font-bold text-base">
-                           {currentPlayerStats.batting.runs}
-                         </span>
-                       </p>
-                       <p className="flex justify-between gap-4 text-sm">
-                         <span className="text-white/80">Strike Rate</span>
-                         <span
-                           className={`font-bold text-base ${
-                             currentPlayerStats.batting.strikeRate >= 140
-                               ? "text-emerald-300"
-                               : "text-white"
-                           }`}
-                         >
-                           {Number(currentPlayerStats.batting.strikeRate).toFixed(
-                             2,
-                           )}
-                         </span>
-                       </p>
-                       <p className="flex justify-between gap-4 text-sm">
-                         <span className="text-white/80">Average</span>
-                         <span className="font-bold text-base">
-                           {Number(currentPlayerStats.batting.average).toFixed(2)}
-                         </span>
-                       </p>
-                     </div>
-                   </div>
-
-                   <div className="bg-white/15 border border-white/25 rounded-xl p-4 text-left">
-                     <p className="text-cyan-300 text-xs uppercase tracking-[0.18em] mb-3">
-                       Bowling Spotlight
-                     </p>
-                     <div className="space-y-2">
-                       <p className="flex justify-between gap-4 text-sm">
-                         <span className="text-white/80">Matches</span>
-                         <span className="font-bold text-base">
-                           {currentPlayerStats.bowling.matches}
-                         </span>
-                       </p>
-                       <p className="flex justify-between gap-4 text-sm">
-                         <span className="text-white/80">Wickets</span>
-                         <span className="font-bold text-base">
-                           {currentPlayerStats.bowling.wickets}
-                         </span>
-                       </p>
-                       <p className="flex justify-between gap-4 text-sm">
-                         <span className="text-white/80">Economy</span>
-                         <span
-                           className={`font-bold text-base ${
-                             currentPlayerStats.bowling.economy > 0 &&
-                             currentPlayerStats.bowling.economy < 7
-                               ? "text-emerald-300"
-                               : "text-white"
-                           }`}
-                         >
-                           {Number(currentPlayerStats.bowling.economy).toFixed(2)}
-                         </span>
-                       </p>
-                       <p className="flex justify-between gap-4 text-sm">
-                         <span className="text-white/80">Average</span>
-                         <span className="font-bold text-base">
-                           {Number(currentPlayerStats.bowling.average).toFixed(2)}
-                         </span>
-                       </p>
-                     </div>
-                   </div>
-                 </div>
-               )}
              </div>
            </div>
 
           {/* Teams Leaderboard (Right) */}
-          <div className="lg:col-span-1">
+          <div className="order-4 lg:order-3 lg:col-span-1">
             <div className="bg-white rounded-lg shadow-lg p-4 sm:p-6 flex flex-col max-h-[600px]">
               <h3 className="text-lg sm:text-xl font-bold text-primary mb-4 flex-shrink-0">
                 Teams ({teamsList.length})
@@ -477,6 +371,17 @@ export const AuctionDashboard = () => {
               </div>
             </div>
           </div>
+
+          {/* Current Player Career Stats - full row on desktop, right after the bid on mobile */}
+          {currentPlayer?.stats && (
+            <div className="order-3 lg:order-4 lg:col-span-3">
+              <PlayerStatsCard
+                key={currentPlayer.id}
+                stats={currentPlayer.stats}
+                variant="dashboard"
+              />
+            </div>
+          )}
         </div>
 
         {/* Stats Cards */}

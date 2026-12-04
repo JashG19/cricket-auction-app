@@ -34,3 +34,6 @@ coverage/
 temp/
 *.tsbuildinfo
 .vercel
+
+# CricHeroes exports contain players' phone numbers and emails
+player_stats_Overall_All*.csv

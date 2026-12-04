@@ -7,6 +7,7 @@ import {
   getImagePath,
 } from "../../utils/dataTransformUtils";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
+import { PlayerStatsCard } from "../../components/PlayerStatsCard";
 import confetti from "canvas-confetti";
 import pcLogo from "/images/PCL Logo.png";
 
@@ -72,30 +73,6 @@ export const ProjectorScreen = () => {
     currentPlayer?.photo_url,
     currentPlayer?.player_name,
   );
-
-  const currentPlayerStats = useMemo(() => {
-    const stats = currentPlayer?.stats;
-    if (!stats) return null;
-
-    const batting = stats.batting || {};
-    const bowling = stats.bowling || {};
-    const highlights = stats.highlights || {};
-
-    return {
-      batting: {
-        matches: batting.matches ?? 0,
-        runs: batting.runs ?? 0,
-        strikeRate: batting.strikeRate ?? highlights.battingStrikeRate ?? 0,
-        average: batting.average ?? highlights.battingAverage ?? 0,
-      },
-      bowling: {
-        matches: bowling.matches ?? 0,
-        wickets: bowling.wickets ?? highlights.bowlingWickets ?? 0,
-        economy: bowling.economy ?? highlights.bowlingEconomy ?? 0,
-        average: bowling.average ?? highlights.bowlingAverage ?? 0,
-      },
-    };
-  }, [currentPlayer?.stats]);
 
   const liveBid = Number(liveBidData ?? liveState?.bid ?? liveState?.currentBid ?? 0);
   const isPaused = liveState?.isPaused ?? false;
@@ -354,7 +331,7 @@ export const ProjectorScreen = () => {
           </div>
 
           {/* Bid + Stats Panel */}
-          <div className="flex flex-col items-center text-center lg:text-left space-y-6 lg:space-y-8">
+          <div className="flex flex-col items-center lg:items-start text-center lg:text-left space-y-6 lg:space-y-8">
             {/* Current Bid - HUGE */}
             <div>
               <p className="text-white/60 text-xl sm:text-2xl uppercase tracking-widest mb-2">
@@ -409,85 +386,12 @@ export const ProjectorScreen = () => {
               </div>
             )}
 
-            {currentPlayerStats && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full max-w-3xl">
-                <div className="bg-white/10 border border-white/20 rounded-2xl p-6 backdrop-blur-sm">
-                  <p className="text-secondary text-sm uppercase tracking-[0.2em] mb-4">
-                    Batting Spotlight
-                  </p>
-                  <div className="space-y-3 text-white text-xl">
-                    <p className="flex justify-between gap-5">
-                      <span className="text-white/70">Matches</span>
-                      <span className="font-bold text-2xl">
-                        {currentPlayerStats.batting.matches}
-                      </span>
-                    </p>
-                    <p className="flex justify-between gap-5">
-                      <span className="text-white/70">Runs</span>
-                      <span className="font-bold text-2xl">
-                        {currentPlayerStats.batting.runs}
-                      </span>
-                    </p>
-                    <p className="flex justify-between gap-5">
-                      <span className="text-white/70">Strike Rate</span>
-                      <span
-                        className={`font-bold text-2xl ${
-                          currentPlayerStats.batting.strikeRate >= 140
-                            ? "text-emerald-300"
-                            : "text-white"
-                        }`}
-                      >
-                        {Number(currentPlayerStats.batting.strikeRate).toFixed(2)}
-                      </span>
-                    </p>
-                    <p className="flex justify-between gap-5">
-                      <span className="text-white/70">Average</span>
-                      <span className="font-bold text-2xl">
-                        {Number(currentPlayerStats.batting.average).toFixed(2)}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-white/10 border border-white/20 rounded-2xl p-6 backdrop-blur-sm">
-                  <p className="text-cyan-300 text-sm uppercase tracking-[0.2em] mb-4">
-                    Bowling Spotlight
-                  </p>
-                  <div className="space-y-3 text-white text-xl">
-                    <p className="flex justify-between gap-5">
-                      <span className="text-white/70">Matches</span>
-                      <span className="font-bold text-2xl">
-                        {currentPlayerStats.bowling.matches}
-                      </span>
-                    </p>
-                    <p className="flex justify-between gap-5">
-                      <span className="text-white/70">Wickets</span>
-                      <span className="font-bold text-2xl">
-                        {currentPlayerStats.bowling.wickets}
-                      </span>
-                    </p>
-                    <p className="flex justify-between gap-5">
-                      <span className="text-white/70">Economy</span>
-                      <span
-                        className={`font-bold text-2xl ${
-                          currentPlayerStats.bowling.economy > 0 &&
-                          currentPlayerStats.bowling.economy < 7
-                            ? "text-emerald-300"
-                            : "text-white"
-                        }`}
-                      >
-                        {Number(currentPlayerStats.bowling.economy).toFixed(2)}
-                      </span>
-                    </p>
-                    <p className="flex justify-between gap-5">
-                      <span className="text-white/70">Average</span>
-                      <span className="font-bold text-2xl">
-                        {Number(currentPlayerStats.bowling.average).toFixed(2)}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-              </div>
+            {currentPlayer.stats && (
+              <PlayerStatsCard
+                key={currentPlayer.id}
+                stats={currentPlayer.stats}
+                variant="projector"
+              />
             )}
           </div>
         </div>

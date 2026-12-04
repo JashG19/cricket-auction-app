@@ -12,6 +12,7 @@ import { ROUTES } from "../../constants/routes";
 import {
   firebaseObjectToArray,
   getImagePath,
+  hasPlayerPhoto,
 } from "../../utils/dataTransformUtils";
 import {
   IoAdd,
@@ -60,6 +61,76 @@ const toNumberOrZero = (value) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
+// CricHeroes leaves unknown text fields as "0" or "None"
+const toTextOrNull = (value) => {
+  const text = String(value ?? "").trim();
+  return !text || text === "0" || text.toLowerCase() === "none" ? null : text;
+};
+
+const ageFromDob = (dob) => {
+  const birth = new Date(dob);
+  if (Number.isNaN(birth.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - birth.getFullYear();
+  const beforeBirthday =
+    now.getMonth() < birth.getMonth() ||
+    (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate());
+  if (beforeBirthday) age -= 1;
+  return age;
+};
+
+// Map a row from the CricHeroes "player_stats_Overall" export onto the
+// scraper column names used below. Contact details (Mobile, email, DOB)
+// are intentionally dropped so they never reach the public database.
+const normalizeStatsRow = (row) => {
+  if (!("Player_Name" in row)) return row;
+  const cricHeroesId = Math.round(Number(row.fk_playerID));
+  return {
+    // fk_playerID comes as "17516779.0"; 0 means the row has no profile
+    player_id: cricHeroesId > 0 ? String(cricHeroesId) : null,
+    // Drop the trailing "/matches" so the URL slug is the player's name
+    player_url: toTextOrNull(row.profile_url)?.replace(/\/matches\/?$/, ""),
+    player_name_clean: toTextOrNull(row.Player_Name),
+    age: ageFromDob(row.DOB),
+    playing_role: row.playingRole,
+    batting_style: row.Batting_Style,
+    bowling_style: row.Bowling_Style,
+    bat_matches: row.Matches,
+    bat_innings: row.Bat_Inngs,
+    bat_runs: row.Runs_scored,
+    bat_highest_runs: row.Highest_Score,
+    bat_avg: row.bat_avg,
+    bat_sr: row.Bat_SR,
+    bat_50s: row.Fifties,
+    bat_100s: row.Centuries,
+    bat_4s: row.Fours,
+    bat_6s: row.Sixes,
+    bowl_matches: row.Matches,
+    bowl_innings: row.Bowl_Inngs,
+    bowl_overs: row.Overs,
+    bowl_balls: row.Balls_bowled,
+    bowl_maidens: row.Maidens,
+    bowl_wickets: row.Wickets,
+    bowl_runs_conceded: row.Runs_conceeded,
+    bowl_best_bowling: row.best_bowling_figures,
+    bowl_3w: row._3W,
+    bowl_5w: row._5W,
+    bowl_economy: row.Economy,
+    bowl_avg: row.Bowl_Avg,
+    bowl_sr: row.Bowl_SR,
+    bowl_wides: row.Wides,
+    bowl_noballs: row.NoBalls,
+    field_matches: row.Matches,
+    field_catches: row.Total_catches,
+    field_caught_and_bowled: row.Caught_and_bowled,
+    field_stumpings: row.Stumpings,
+    field_run_outs: row.Run_outs,
+    field_assisted_run_outs: row.Assist_Run_outs,
+    field_caught_behind: row.Caught_behind,
+    field_total_dismissals: row.Total_Dismissals,
+  };
+};
+
 const buildPlayerStatsPayload = (row) => ({
   source: {
     provider: "cricheroes",
@@ -67,6 +138,11 @@ const buildPlayerStatsPayload = (row) => ({
     player_url: row.player_url || null,
     stats_url: row.stats_url || null,
     player_name_clean: row.player_name_clean || null,
+  },
+  profile: {
+    playingRole: toTextOrNull(row.playing_role),
+    battingStyle: toTextOrNull(row.batting_style),
+    bowlingStyle: toTextOrNull(row.bowling_style),
   },
   batting: {
     matches: toNumberOrNull(row.bat_matches),
@@ -86,6 +162,7 @@ const buildPlayerStatsPayload = (row) => ({
     matches: toNumberOrNull(row.bowl_matches),
     innings: toNumberOrNull(row.bowl_innings),
     overs: row.bowl_overs || null,
+    balls: toNumberOrNull(row.bowl_balls),
     maidens: toNumberOrNull(row.bowl_maidens),
     wickets: toNumberOrNull(row.bowl_wickets),
     runsConceded: toNumberOrNull(row.bowl_runs_conceded),
@@ -108,6 +185,8 @@ const buildPlayerStatsPayload = (row) => ({
     runOuts: toNumberOrNull(row.field_run_outs),
     assistedRunOuts: toNumberOrNull(row.field_assisted_run_outs),
     caughtBehind: toNumberOrNull(row.field_caught_behind),
+    caughtAndBowled: toNumberOrNull(row.field_caught_and_bowled),
+    totalDismissals: toNumberOrNull(row.field_total_dismissals),
   },
   highlights: {
     battingStrikeRate: toNumberOrZero(row.bat_sr),
@@ -137,6 +216,7 @@ export const AdminPlayers = () => {
   const [playerForm, setPlayerForm] = useState({ ...EMPTY_FORM });
   const [selectedGroup, setSelectedGroup] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
+  const [selectedData, setSelectedData] = useState("all");
   const [showSegregationModal, setShowSegregationModal] = useState(false);
   const [segregationForm, setSegregationForm] = useState({
     sourceGroup: UNASSIGNED_GROUP_ID,
@@ -156,9 +236,44 @@ export const AdminPlayers = () => {
     [groupsList],
   );
 
-  // Filter players by selected group and status
+  // Which players have CricHeroes stats and a photo that actually loads
+  const dataCoverage = useMemo(() => {
+    const byId = new Map();
+    let stats = 0;
+    let statsWithoutMatches = 0;
+    let photo = 0;
+    playersList.forEach((p) => {
+      const hasStats = Boolean(p.stats);
+      const hasPhoto = hasPlayerPhoto(p.photo_url, p.player_name);
+      if (hasStats) stats++;
+      if (hasStats && !Number(p.stats.batting?.matches)) statsWithoutMatches++;
+      if (hasPhoto) photo++;
+      byId.set(String(p.id), { hasStats, hasPhoto });
+    });
+    const missing = (fn) =>
+      playersList.filter((p) => fn(byId.get(String(p.id)))).length;
+    return {
+      byId,
+      stats,
+      statsWithoutMatches,
+      photo,
+      noStats: missing((d) => !d.hasStats),
+      noPhoto: missing((d) => !d.hasPhoto),
+      noBoth: missing((d) => !d.hasStats && !d.hasPhoto),
+    };
+  }, [playersList]);
+
+  // Filter players by selected group, status and data availability
   const filteredPlayers = useMemo(() => {
     let filtered = playersList;
+    if (selectedData !== "all") {
+      filtered = filtered.filter((p) => {
+        const d = dataCoverage.byId.get(String(p.id));
+        if (selectedData === "no_stats") return !d.hasStats;
+        if (selectedData === "no_photo") return !d.hasPhoto;
+        return !d.hasStats && !d.hasPhoto;
+      });
+    }
     if (selectedGroup !== "all") {
       filtered =
         selectedGroup === UNASSIGNED_GROUP_ID
@@ -173,7 +288,7 @@ export const AdminPlayers = () => {
       filtered = filtered.filter((p) => !p.soldTo && !p.unsold);
     }
     return filtered;
-  }, [playersList, selectedGroup, selectedStatus]);
+  }, [playersList, selectedGroup, selectedStatus, selectedData, dataCoverage]);
 
   // Status counts
   const statusCounts = useMemo(() => {
@@ -612,12 +727,18 @@ export const AdminPlayers = () => {
     if (!file) return;
 
     try {
-      const csvRows = await parseCareerStatsCSV(file);
+      const csvRows = (await parseCareerStatsCSV(file)).map(normalizeStatsRow);
       const playersByExactName = new Map();
       const playersByFirstName = new Map();
       const playersByToken = new Map();
+      // Players who were imported before keep their CricHeroes ID, so a
+      // re-upload matches them exactly even if the CricHeroes name differs
+      const playersByCricHeroesId = new Map();
 
       playersList.forEach((player) => {
+        const cricHeroesId = player.stats?.source?.player_id;
+        if (cricHeroesId) playersByCricHeroesId.set(String(cricHeroesId), player);
+
         const normalizedFull = normalizeName(player.player_name);
         if (!normalizedFull) return;
 
@@ -649,6 +770,16 @@ export const AdminPlayers = () => {
       let matchedRows = 0;
 
       for (const row of csvRows) {
+        const idMatch =
+          row.player_id && playersByCricHeroesId.get(String(row.player_id));
+        if (idMatch) {
+          matchedRows++;
+          updatesByPlayerId.set(String(idMatch.id), {
+            stats: buildPlayerStatsPayload(row),
+          });
+          continue;
+        }
+
         const csvCleanName = row.player_name_clean;
         const csvUrl = row.player_url || "";
         const csvSlug = csvUrl.split("/").filter(Boolean).pop() || "";
@@ -791,6 +922,36 @@ export const AdminPlayers = () => {
     } catch (error) {
       showToast("Error uploading stats CSV: " + error.message, "error");
     }
+  };
+
+  // Download players missing CricHeroes stats or a photo, to request from them
+  const downloadMissingDataList = () => {
+    const quote = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const rows = playersList
+      .map((p) => ({ p, d: dataCoverage.byId.get(String(p.id)) }))
+      .filter(({ d }) => !d.hasStats || !d.hasPhoto)
+      .sort((a, b) => a.p.player_name.localeCompare(b.p.player_name))
+      .map(({ p, d }) =>
+        [
+          p.player_name,
+          groupsById.get(String(p.group_id))?.group_name || "Unassigned",
+          d.hasStats ? "Yes" : "MISSING",
+          d.hasPhoto ? "Yes" : "MISSING",
+        ]
+          .map(quote)
+          .join(","),
+      );
+    if (rows.length === 0) {
+      showToast("Every player has stats and a photo", "success");
+      return;
+    }
+    const csv = ["Player,Group,CricHeroes stats,Photo", ...rows].join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const element = document.createElement("a");
+    element.href = url;
+    element.download = `${(auctionData?.name || "auction").replace(/[^\w-]+/g, "_")}_missing_data.csv`;
+    element.click();
+    URL.revokeObjectURL(url);
   };
 
   // Download CSV template
@@ -1152,6 +1313,84 @@ Jasprit Bumrah,30,${exampleGroup},jasprit_bumrah.jpg
               </div>
             )}
 
+          {/* Data Check - CricHeroes stats and photo coverage */}
+          {playersList.length > 0 && (
+            <div className="card mb-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 className="text-lg font-bold text-primary">Data check</h2>
+                <button
+                  onClick={downloadMissingDataList}
+                  disabled={dataCoverage.noStats + dataCoverage.noPhoto === 0}
+                  className="btn btn-sm bg-white border border-border text-primary hover:border-primary disabled:opacity-50"
+                >
+                  <IoDownload size={16} /> Download missing list
+                </button>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3 mb-4">
+                {[
+                  {
+                    label: "CricHeroes stats",
+                    have: dataCoverage.stats,
+                    note:
+                      dataCoverage.statsWithoutMatches > 0
+                        ? `${dataCoverage.statsWithoutMatches} with 0 matches on CricHeroes`
+                        : null,
+                  },
+                  { label: "Photos", have: dataCoverage.photo, note: null },
+                ].map((item) => {
+                  const pct = Math.round((item.have / playersList.length) * 100);
+                  return (
+                    <div key={item.label} className="border border-border rounded-lg p-4">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p className="text-sm font-semibold text-textLight">{item.label}</p>
+                        <p className="text-sm text-textLight">{pct}%</p>
+                      </div>
+                      <p className="text-2xl font-bold text-primary tabular-nums">
+                        {item.have}
+                        <span className="text-base text-textLight font-semibold">
+                          {" "}/ {playersList.length} players
+                        </span>
+                      </p>
+                      <div className="h-2 bg-gray-100 rounded-full mt-2 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${pct === 100 ? "bg-success" : "bg-secondary"}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <p className="text-xs text-textLight mt-2">
+                        {playersList.length - item.have} missing
+                        {item.note ? ` · ${item.note}` : ""}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                <span className="text-sm font-semibold text-textLight mr-1">Show:</span>
+                {[
+                  { key: "all", label: "All", count: playersList.length },
+                  { key: "no_stats", label: "Missing stats", count: dataCoverage.noStats },
+                  { key: "no_photo", label: "Missing photo", count: dataCoverage.noPhoto },
+                  { key: "no_both", label: "Missing both", count: dataCoverage.noBoth },
+                ].map((s) => (
+                  <button
+                    key={s.key}
+                    onClick={() => setSelectedData(s.key)}
+                    className={`px-4 py-2 rounded-lg text-sm font-bold transition flex-shrink-0 ${
+                      selectedData === s.key
+                        ? "bg-primary text-white"
+                        : "bg-white border border-border text-textLight hover:border-primary"
+                    }`}
+                  >
+                    {s.label} ({s.count})
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Players Table */}
           <div className="card">
             {playersList.length === 0 ? (
@@ -1166,7 +1405,7 @@ Jasprit Bumrah,30,${exampleGroup},jasprit_bumrah.jpg
             ) : filteredPlayers.length === 0 ? (
               <div className="py-12 text-center">
                 <p className="text-lg text-textLight">
-                  No players in this group
+                  No players match these filters
                 </p>
               </div>
             ) : (
@@ -1191,6 +1430,9 @@ Jasprit Bumrah,30,${exampleGroup},jasprit_bumrah.jpg
                       </th>
                       <th className="text-left py-4 px-4 font-bold text-primary whitespace-nowrap">
                         Status
+                      </th>
+                      <th className="text-left py-4 px-4 font-bold text-primary whitespace-nowrap">
+                        Data
                       </th>
                       <th className="text-center py-4 px-4 font-bold text-primary whitespace-nowrap">
                         Actions
@@ -1264,6 +1506,26 @@ Jasprit Bumrah,30,${exampleGroup},jasprit_bumrah.jpg
                           </td>
                           <td className="py-4 px-4">
                             {getStatusBadge(player)}
+                          </td>
+                          <td className="py-4 px-4">
+                            <div className="flex gap-1.5 whitespace-nowrap">
+                              {[
+                                { label: "Stats", ok: dataCoverage.byId.get(String(player.id))?.hasStats },
+                                { label: "Photo", ok: dataCoverage.byId.get(String(player.id))?.hasPhoto },
+                              ].map((item) => (
+                                <span
+                                  key={item.label}
+                                  title={`${item.label} ${item.ok ? "available" : "missing"}`}
+                                  className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                    item.ok
+                                      ? "bg-green-100 text-green-700"
+                                      : "bg-red-50 text-danger border border-red-200"
+                                  }`}
+                                >
+                                  {item.ok ? "✓" : "✕"} {item.label}
+                                </span>
+                              ))}
+                            </div>
                           </td>
                           <td className="py-4 px-4">
                             <div className="flex items-center justify-center gap-2">

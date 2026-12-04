@@ -131,6 +131,23 @@ const resolvePlayerPhotoFromIndex = (filename, playerName) => {
   return playerPhotoIndex.byNormalizedName.get(normalizedPlayerName) || null;
 };
 
+/**
+ * True when a player photo will actually load: a full URL, or a file that
+ * exists in public/images/player-photos (getImagePath falls back to a
+ * guessed path even when no file exists).
+ */
+export const hasPlayerPhoto = (filename, playerName = "") => {
+  if (
+    filename &&
+    (filename.startsWith("http://") ||
+      filename.startsWith("https://") ||
+      filename.startsWith("/"))
+  ) {
+    return true;
+  }
+  return Boolean(resolvePlayerPhotoFromIndex(filename, playerName));
+};
+
 export const getImagePath = (type, filename, playerName = "") => {
   if (
     filename &&
