@@ -6,6 +6,7 @@ import {
   createLookupMap,
   calculateSpentBudget,
   getImagePath,
+  getPlayerPhotoPosition,
 } from "../../utils/dataTransformUtils";
 import { ROUTES } from "../../constants/routes";
 import { IoArrowBack } from "react-icons/io5";
@@ -254,6 +255,7 @@ export const TeamDetails = () => {
                                     <img
                                       src={playerPhoto}
                                       alt={player.player_name}
+                                      style={{ objectPosition: getPlayerPhotoPosition(playerPhoto) }}
                                       className="w-8 h-8 rounded-full object-cover"
                                       onError={(e) => {
                                         e.target.style.display = "none";

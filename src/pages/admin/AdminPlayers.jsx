@@ -13,6 +13,7 @@ import {
   firebaseObjectToArray,
   getImagePath,
   hasPlayerPhoto,
+  getPlayerPhotoPosition,
 } from "../../utils/dataTransformUtils";
 import {
   IoAdd,
@@ -1469,6 +1470,7 @@ Jasprit Bumrah,30,${exampleGroup},jasprit_bumrah.jpg
                                 <img
                                   src={playerPhoto}
                                   alt={player.player_name}
+                                  style={{ objectPosition: getPlayerPhotoPosition(playerPhoto) }}
                                   className="w-8 h-8 rounded-full object-cover"
                                   onError={(e) => {
                                     e.target.style.display = "none";

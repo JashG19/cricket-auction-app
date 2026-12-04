@@ -10,6 +10,7 @@ import { Header } from "../../components/Header";
 import {
   firebaseObjectToArray,
   getImagePath,
+  getPlayerPhotoPosition,
 } from "../../utils/dataTransformUtils";
 import {
   getTeamGroupCounts,
@@ -1147,6 +1148,7 @@ export const AdminLive = () => {
                     <img
                       src={currentPlayerPhoto}
                       alt={currentPlayer.player_name}
+                      style={{ objectPosition: getPlayerPhotoPosition(currentPlayerPhoto) }}
                       className="absolute inset-0 w-full h-full object-cover"
                       onError={(e) => {
                         e.target.style.display = "none";

@@ -5,6 +5,7 @@ import {
   firebaseObjectToArray,
   createLookupMap,
   getImagePath,
+  getPlayerPhotoPosition,
 } from "../../utils/dataTransformUtils";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
 import { PlayerStatsCard } from "../../components/PlayerStatsCard";
@@ -303,6 +304,7 @@ export const ProjectorScreen = () => {
                 <img
                   src={currentPlayerPhoto}
                   alt={currentPlayer.player_name}
+                  style={{ objectPosition: getPlayerPhotoPosition(currentPlayerPhoto) }}
                   className="absolute inset-0 w-full h-full object-cover"
                   onError={(e) => {
                     e.target.style.display = "none";
@@ -446,6 +448,7 @@ export const ProjectorScreen = () => {
                   <img
                     src={soldPopup.photoUrl}
                     alt={soldPopup.playerName}
+                    style={{ objectPosition: getPlayerPhotoPosition(soldPopup.photoUrl) }}
                     className="w-32 h-32 sm:w-40 sm:h-40 rounded-full object-cover mx-auto mb-6 border-4 border-red-400"
                   />
                 ) : (
@@ -471,6 +474,7 @@ export const ProjectorScreen = () => {
                     <img
                       src={soldPopup.photoUrl}
                       alt={soldPopup.playerName}
+                      style={{ objectPosition: getPlayerPhotoPosition(soldPopup.photoUrl) }}
                       className="w-full h-full object-cover"
                     />
                   ) : (

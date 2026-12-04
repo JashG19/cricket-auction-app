@@ -1,3 +1,5 @@
+import PLAYER_PHOTO_FOCUS from "./playerPhotoFocus.json";
+
 /**
  * Transform Firebase object response to array with IDs
  * Normalizes all IDs to strings to prevent type inconsistencies
@@ -129,6 +131,27 @@ const resolvePlayerPhotoFromIndex = (filename, playerName) => {
   const normalizedPlayerName = normalizePhotoText(playerName);
   if (!normalizedPlayerName) return null;
   return playerPhotoIndex.byNormalizedName.get(normalizedPlayerName) || null;
+};
+
+// Default crop for photos without a detected face: faces usually sit in the
+// upper third, so this keeps heads in frame better than the centre
+const DEFAULT_PHOTO_POSITION = "50% 25%";
+
+/**
+ * CSS object-position that keeps the player's face in view when the photo is
+ * cropped. Face centres come from playerPhotoFocus.json (generated once by
+ * running face detection over public/images/player-photos).
+ */
+export const getPlayerPhotoPosition = (photoUrl) => {
+  if (!photoUrl || /^https?:\/\//.test(photoUrl)) return DEFAULT_PHOTO_POSITION;
+  let fileName = toFileName(photoUrl.split("?")[0]);
+  try {
+    fileName = decodeURIComponent(fileName);
+  } catch {
+    // keep the raw name
+  }
+  const focus = PLAYER_PHOTO_FOCUS[fileName];
+  return focus ? `${focus[0]}% ${focus[1]}%` : DEFAULT_PHOTO_POSITION;
 };
 
 /**

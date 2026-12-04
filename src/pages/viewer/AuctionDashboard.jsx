@@ -7,6 +7,7 @@ import {
   findPlayerTeam,
   calculateSpentBudget,
   getImagePath,
+  getPlayerPhotoPosition,
 } from "../../utils/dataTransformUtils";
 import { ROUTES } from "../../constants/routes";
 import { IoArrowBack, IoClose } from "react-icons/io5";
@@ -204,6 +205,7 @@ export const AuctionDashboard = () => {
                     <img
                       src={currentPlayerPhoto}
                       alt={currentPlayer.player_name}
+                      style={{ objectPosition: getPlayerPhotoPosition(currentPlayerPhoto) }}
                       className="w-full h-full object-cover"
                       onError={(e) => {
                         e.target.style.display = "none";

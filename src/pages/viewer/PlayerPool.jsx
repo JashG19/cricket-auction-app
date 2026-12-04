@@ -5,6 +5,7 @@ import {
   firebaseObjectToArray,
   createLookupMap,
   getImagePath,
+  getPlayerPhotoPosition,
 } from "../../utils/dataTransformUtils";
 import { ROUTES } from "../../constants/routes";
 import { IoArrowBack, IoSearch } from "react-icons/io5";
@@ -323,6 +324,7 @@ export const PlayerPool = () => {
                       <img
                         src={playerPhoto}
                         alt={player.player_name}
+                        style={{ objectPosition: getPlayerPhotoPosition(playerPhoto) }}
                         className="w-full h-full object-cover"
                         onError={(e) => {
                           e.target.style.display = "none";
