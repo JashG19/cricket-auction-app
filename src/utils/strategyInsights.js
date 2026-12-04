@@ -106,8 +106,12 @@ export const calculateBidLimits = (
     groupRules,
   );
 
-  // Maximum safe bid = budget - reserve needed after buying
-  const maxSafeBid = Math.max(0, budget - reserveAfterBuy);
+  // Maximum safe bid = budget - reserve needed after buying, never above the
+  // group's max bid cap (0 = no cap)
+  const maxBidCap = Number(groupRules[currentGroupName]?.maxBidCap) || 0;
+  const affordableBid = Math.max(0, budget - reserveAfterBuy);
+  const maxSafeBid =
+    maxBidCap > 0 ? Math.min(affordableBid, maxBidCap) : affordableBid;
 
   // Conservative bid (leaves 20% buffer above reserve)
   const conservativeBid = Math.max(0, Math.floor(maxSafeBid * 0.7));
@@ -126,6 +130,79 @@ export const calculateBidLimits = (
     reserveAfterBuy,
     canBid: maxSafeBid > 0,
     slotsAfterBuy: slotsRemaining - 1,
+  };
+};
+
+const squadLength = (squad) =>
+  Array.isArray(squad) ? squad.length : Object.keys(squad || {}).length;
+
+/**
+ * Most a team can bid on the player being auctioned right now.
+ *
+ * Every group slot is compulsory, so the full mandatory reserve holds back a
+ * base price for each empty slot. Buying the live player fills one empty slot
+ * in his group, so that slot's base price no longer has to be held back and
+ * can go into the bid:
+ *   reserveAfter = fullReserve - basePrice(group)   (when a slot is empty)
+ *   maxBid       = min(budget - reserveAfter, group max bid cap)
+ *
+ * status: "ok" | "cannot_afford" (max bid below base price)
+ *         | "group_full" (no empty slot in this group) | "squad_full"
+ * @returns {Object|null} null when the group has no rule
+ */
+export const calculateCurrentPlayerMaxBid = (
+  team,
+  groupCounts,
+  currentGroupName,
+  groupRules = GROUP_RULES,
+  totalPlayersPerTeam = TOTAL_PLAYERS_PER_TEAM,
+) => {
+  const rule = groupRules[currentGroupName];
+  if (!rule) return null;
+
+  const budget = Number(team.budget_remaining) || 0;
+  const basePrice = Number(rule.basePrice) || 0;
+  const maxBidCap = Number(rule.maxBidCap) || 0;
+  const slotsFilled = groupCounts[currentGroupName] || 0;
+  const fullReserve = calculateMinReserve(groupCounts, null, groupRules);
+
+  const result = {
+    groupName: currentGroupName,
+    basePrice,
+    maxBidCap,
+    slotsFilled,
+    slotsTotal: rule.maxPerTeam,
+    fullReserve,
+    flexibleBudget: Math.max(0, budget - fullReserve),
+    reserveAfter: fullReserve,
+    freedFromReserve: 0,
+    maxBid: 0,
+    cappedByGroupMax: false,
+  };
+
+  if (squadLength(team.squad) >= totalPlayersPerTeam) {
+    return { ...result, status: "squad_full" };
+  }
+  if (slotsFilled >= rule.maxPerTeam) {
+    return { ...result, status: "group_full" };
+  }
+
+  const reserveAfter = calculateMinReserve(
+    groupCounts,
+    currentGroupName,
+    groupRules,
+  );
+  const affordable = Math.max(0, budget - reserveAfter);
+  const cappedByGroupMax = maxBidCap > 0 && affordable > maxBidCap;
+  const maxBid = cappedByGroupMax ? maxBidCap : affordable;
+
+  return {
+    ...result,
+    reserveAfter,
+    freedFromReserve: fullReserve - reserveAfter,
+    maxBid,
+    cappedByGroupMax,
+    status: maxBid >= basePrice ? "ok" : "cannot_afford",
   };
 };
 
@@ -453,6 +530,20 @@ export const generateTeamInsights = (
     }
   }
 
+  // Max bid on the live player (only while he is still being bid on)
+  const isBiddingOpen =
+    currentPlayer && !currentPlayer.soldTo && !currentPlayer.unsold;
+  const currentPlayerBid =
+    isBiddingOpen && normalizedGroupName
+      ? calculateCurrentPlayerMaxBid(
+          team,
+          groupCounts,
+          normalizedGroupName,
+          groupRules,
+          totalPlayersPerTeam,
+        )
+      : null;
+
   // Unfilled groups summary
   const unfilledGroups = groupOpportunities.filter((g) => !g.fulfilled);
   const urgentGroups = groupOpportunities.filter(
@@ -501,6 +592,7 @@ export const generateTeamInsights = (
     urgentGroups,
     warnings,
     bidRecommendation,
+    currentPlayerBid,
     summary: generateSummary(budgetAnalysis, unfilledGroups, warnings),
   };
 };

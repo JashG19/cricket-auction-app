@@ -1443,21 +1443,31 @@ export const AdminLive = () => {
                                 {insight.budgetAnalysis.riskLevel.icon}{" "}
                                 {insight.budgetAnalysis.riskLevel.level}
                               </span>
-                              <span className="text-gray-500">
-                                ₹
-                                {insight.budgetAnalysis.flexibleBudget.toLocaleString()}
-                              </span>
+                              {!insight.currentPlayerBid && (
+                                <span className="text-gray-500">
+                                  Flex ₹
+                                  {insight.budgetAnalysis.flexibleBudget.toLocaleString()}
+                                </span>
+                              )}
                             </div>
-                            {insight.bidRecommendation &&
-                              insight.bidRecommendation.canBid && (
+                            {insight.currentPlayerBid &&
+                              (insight.currentPlayerBid.status === "ok" ? (
                                 <div className="text-gray-600">
                                   Max:{" "}
                                   <span className="font-semibold text-green-700">
                                     ₹
-                                    {insight.bidRecommendation.maxSafeBid.toLocaleString()}
+                                    {insight.currentPlayerBid.maxBid.toLocaleString()}
                                   </span>
                                 </div>
-                              )}
+                              ) : (
+                                <div className="font-semibold text-red-600">
+                                  {insight.currentPlayerBid.status === "group_full"
+                                    ? `${insight.currentPlayerBid.groupName} full`
+                                    : insight.currentPlayerBid.status === "squad_full"
+                                      ? "Squad full"
+                                      : "Can't afford"}
+                                </div>
+                              ))}
                           </div>
                         )}
 
@@ -1639,6 +1649,31 @@ export const AdminLive = () => {
                     {selectedInsight.budgetAnalysis.flexibleBudget.toLocaleString()}
                   </span>
                 </div>
+                {selectedInsight.currentPlayerBid && currentPlayer && (
+                  <div className="col-span-2 pt-1 border-t border-gray-200">
+                    <span className="text-gray-500">
+                      Max bid on {currentPlayer.player_name}:
+                    </span>
+                    {selectedInsight.currentPlayerBid.status === "ok" ? (
+                      <span className="font-semibold ml-1 text-green-700">
+                        ₹{selectedInsight.currentPlayerBid.maxBid.toLocaleString()}
+                        <span className="font-normal text-gray-500 ml-1">
+                          {selectedInsight.currentPlayerBid.cappedByGroupMax
+                            ? `(group ${selectedInsight.currentPlayerBid.groupName} max bid)`
+                            : `(₹${selectedInsight.currentPlayerBid.flexibleBudget.toLocaleString()} flexible + ₹${selectedInsight.currentPlayerBid.freedFromReserve.toLocaleString()} for his ${selectedInsight.currentPlayerBid.groupName} slot)`}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="font-semibold ml-1 text-red-600">
+                        {selectedInsight.currentPlayerBid.status === "group_full"
+                          ? `Can't bid: ${selectedInsight.currentPlayerBid.groupName} slots full`
+                          : selectedInsight.currentPlayerBid.status === "squad_full"
+                            ? "Can't bid: squad full"
+                            : "Can't afford his base price"}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 

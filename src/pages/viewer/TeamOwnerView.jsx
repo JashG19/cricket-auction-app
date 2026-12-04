@@ -271,6 +271,12 @@ export const TeamOwnerView = () => {
     totalPlayersPerTeam,
   ]);
 
+  // Max bid on the player being auctioned right now (null when nobody is live)
+  const liveMaxBid = teamInsights?.currentPlayerBid || null;
+  const liveMaxBidFillsSlot =
+    liveMaxBid &&
+    (liveMaxBid.status === "ok" || liveMaxBid.status === "cannot_afford");
+
   const spent = teamData ? calculateSpentBudget(teamData) : 0;
   const budgetTotal = Number(teamData?.budget_total) || 0;
   const budgetRemaining = Number(teamData?.budget_remaining) || 0;
@@ -830,26 +836,72 @@ export const TeamOwnerView = () => {
                   </span>
                 </div>
 
-                {/* Budget Analysis */}
+                {/* Budget Analysis - while a player is being auctioned, show the
+                    most this team can bid on him (his slot's base price is freed) */}
                 <div className="grid grid-cols-2 gap-3 mb-4">
                   <div className="bg-gray-50 rounded-lg p-3">
                     <p className="text-xs text-textLight mb-1">Mandatory Reserve</p>
-                    <p className="text-lg font-bold text-primary">
-                      {formatCurrency(teamInsights.budgetAnalysis.mandatoryReserve)}
-                    </p>
-                    <p className="text-xs text-textLight">
-                      Min needed for requirements
-                    </p>
+                    {liveMaxBid && liveMaxBidFillsSlot ? (
+                      <>
+                        <p className="text-lg font-bold text-primary">
+                          {formatCurrency(liveMaxBid.reserveAfter)}
+                        </p>
+                        <p className="text-xs text-textLight">
+                          After buying {currentLivePlayer.player_name} (
+                          {formatCurrency(liveMaxBid.fullReserve)} before)
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-lg font-bold text-primary">
+                          {formatCurrency(teamInsights.budgetAnalysis.mandatoryReserve)}
+                        </p>
+                        <p className="text-xs text-textLight">
+                          Min needed for requirements
+                        </p>
+                      </>
+                    )}
                   </div>
-                  <div className="bg-gray-50 rounded-lg p-3">
-                    <p className="text-xs text-textLight mb-1">Flexible Budget</p>
-                    <p
-                      className={`text-lg font-bold ${teamInsights.budgetAnalysis.flexibleBudget >= 0 ? "text-success" : "text-danger"}`}
-                    >
-                      {formatCurrency(teamInsights.budgetAnalysis.flexibleBudget)}
-                    </p>
-                    <p className="text-xs text-textLight">Available for bidding</p>
-                  </div>
+                  {liveMaxBid ? (
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <p className="text-xs text-textLight mb-1">
+                        Max bid on {currentLivePlayer.player_name}
+                      </p>
+                      {liveMaxBid.status === "ok" ? (
+                        <>
+                          <p className="text-lg font-bold text-success">
+                            {formatCurrency(liveMaxBid.maxBid)}
+                          </p>
+                          <p className="text-xs text-textLight">
+                            {liveMaxBid.cappedByGroupMax
+                              ? `Group ${liveMaxBid.groupName} max bid`
+                              : `${formatCurrency(liveMaxBid.flexibleBudget)} flexible + ${formatCurrency(liveMaxBid.freedFromReserve)} (fills a ${liveMaxBid.groupName} slot)`}
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-lg font-bold text-danger">Can&apos;t bid</p>
+                          <p className="text-xs text-textLight">
+                            {liveMaxBid.status === "group_full"
+                              ? `Your ${liveMaxBid.groupName} slots are full (${liveMaxBid.slotsFilled}/${liveMaxBid.slotsTotal})`
+                              : liveMaxBid.status === "squad_full"
+                                ? "Squad complete"
+                                : `Max ${formatCurrency(liveMaxBid.maxBid)} is below the ${liveMaxBid.groupName} base price ${formatCurrency(liveMaxBid.basePrice)}`}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <p className="text-xs text-textLight mb-1">Flexible Budget</p>
+                      <p
+                        className={`text-lg font-bold ${teamInsights.budgetAnalysis.flexibleBudget >= 0 ? "text-success" : "text-danger"}`}
+                      >
+                        {formatCurrency(teamInsights.budgetAnalysis.flexibleBudget)}
+                      </p>
+                      <p className="text-xs text-textLight">Available for bidding</p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Group Requirements */}
