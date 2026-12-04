@@ -61,6 +61,13 @@ const PLAYER_PHOTO_ASSETS = import.meta.glob(
 
 const toFileName = (value) => String(value || "").split(/[\\/]/).pop() || "";
 
+const photoFileNameByUrl = new Map(
+  Object.entries(PLAYER_PHOTO_ASSETS).map(([modulePath, url]) => [
+    url,
+    toFileName(modulePath),
+  ]),
+);
+
 const stripExtension = (value) => String(value || "").replace(/\.[^.]+$/, "");
 
 const stripIndexPrefix = (value) =>
@@ -144,7 +151,10 @@ const DEFAULT_PHOTO_POSITION = "50% 25%";
  */
 export const getPlayerPhotoPosition = (photoUrl) => {
   if (!photoUrl || /^https?:\/\//.test(photoUrl)) return DEFAULT_PHOTO_POSITION;
-  let fileName = toFileName(photoUrl.split("?")[0]);
+  // Production builds rename photos with a content hash, so map the URL back
+  // to the original file name before looking up its face position
+  let fileName =
+    photoFileNameByUrl.get(photoUrl) || toFileName(photoUrl.split("?")[0]);
   try {
     fileName = decodeURIComponent(fileName);
   } catch {
