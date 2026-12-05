@@ -69,6 +69,8 @@ const toTextOrNull = (value) => {
 };
 
 const ageFromDob = (dob) => {
+  // CricHeroes writes "0" for an unknown DOB (new Date("0") would be year 2000)
+  if (!toTextOrNull(dob)) return null;
   const birth = new Date(dob);
   if (Number.isNaN(birth.getTime())) return null;
   const now = new Date();

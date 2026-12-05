@@ -257,34 +257,35 @@ export const getFirstGroup = (groups, groupOrder = GROUP_ORDER) => {
   return sortedGroups[0] || null;
 };
 
-/**
- * Get the first TWO groups in order — both are auctioned sequentially in
- * "Open After A+" mode (A+ first, then A). Phase 2 (random) starts from B+.
- * @param {Array} groups - All groups
- * @param {Array} groupOrder - Order of groups (defaults to GROUP_ORDER)
- * @returns {Array} - Up to two group objects
- */
 const groupKey = (name) =>
   String(name || "")
     .replace(/^Group\s*/i, "")
     .trim()
     .toUpperCase();
 
-/**
- * All groups in auction order (groupOrder first, else each group's order field)
- */
-export const getGroupsInAuctionOrder = (groups, groupOrder = GROUP_ORDER) => {
-  if (!groups || groups.length === 0) return [];
+const byOrderField = (groups) =>
+  [...groups].sort((a, b) => (a.order || 999) - (b.order || 999));
+
+// Groups named in groupOrder, in that order
+const groupsMatchingOrder = (groups, groupOrder) => {
   const order = Array.isArray(groupOrder) ? groupOrder : GROUP_ORDER;
   const result = [];
   for (const groupName of order) {
     const group = groups.find((g) => groupKey(g.group_name) === groupKey(groupName));
     if (group && !result.includes(group)) result.push(group);
   }
-  if (result.length === 0) {
-    return [...groups].sort((a, b) => (a.order || 999) - (b.order || 999));
-  }
   return result;
+};
+
+/**
+ * All groups in auction order: groupOrder first, then any groups it doesn't
+ * name (by their order field)
+ */
+export const getGroupsInAuctionOrder = (groups, groupOrder = GROUP_ORDER) => {
+  if (!groups || groups.length === 0) return [];
+  const matched = groupsMatchingOrder(groups, groupOrder);
+  const missing = byOrderField(groups.filter((g) => !matched.includes(g)));
+  return [...matched, ...missing];
 };
 
 /**
@@ -297,14 +298,17 @@ export const getPhase1Groups = (
   groupOrder = GROUP_ORDER,
   openAfterGroup = null,
 ) => {
-  const ordered = getGroupsInAuctionOrder(groups, groupOrder);
+  if (!groups || groups.length === 0) return [];
   if (openAfterGroup) {
+    const ordered = getGroupsInAuctionOrder(groups, groupOrder);
     const index = ordered.findIndex(
       (g) => groupKey(g.group_name) === groupKey(openAfterGroup),
     );
     if (index !== -1) return ordered.slice(0, index + 1);
   }
-  return ordered.slice(0, 2);
+  // Default (unchanged): first two groups named in groupOrder
+  const matched = groupsMatchingOrder(groups, groupOrder);
+  return (matched.length ? matched : byOrderField(groups)).slice(0, 2);
 };
 
 /**

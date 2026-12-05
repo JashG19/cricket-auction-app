@@ -35,6 +35,15 @@ describe("getPhase1Groups with the open auction setting", () => {
     expect(names(getPhase1Groups(menGroups, menOrder, "group b+"))).toEqual(["A", "B+"]);
   });
 
+  it("can pick a group the saved order list forgot (it goes last)", () => {
+    const withExtra = [...menGroups, { id: "gX", group_name: "X", order: 7 }];
+    expect(names(getPhase1Groups(withExtra, menOrder))).toEqual(["A", "B+"]);
+    expect(names(getPhase1Groups(withExtra, menOrder, "X"))).toEqual([...menOrder, "X"]);
+    expect(
+      describeAuctionOrder(AUCTION_MODES.OPEN_AFTER_APLUS, withExtra, menOrder, "A"),
+    ).toBe("A players go first. After that, all B+, B, C, D, E and X players come up in random order.");
+  });
+
   it("falls back to the default for an unknown group", () => {
     expect(names(getPhase1Groups(menGroups, menOrder, "Z"))).toEqual(["A", "B+"]);
   });
