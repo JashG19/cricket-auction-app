@@ -1344,9 +1344,19 @@ export const AdminLive = () => {
                         }`}
                       >
                         <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-xs sm:text-sm text-text truncate flex-1 min-w-0">
-                            {team.team_name}
-                          </span>
+                          <div className="flex-1 min-w-0 leading-tight">
+                            <div className="font-bold text-xs sm:text-sm text-text truncate">
+                              {team.team_name}
+                            </div>
+                            {team.owner_name && (
+                              <div
+                                className="text-[10px] sm:text-[11px] text-textLight truncate"
+                                title={team.owner_name}
+                              >
+                                {team.owner_name}
+                              </div>
+                            )}
+                          </div>
                           <span
                             className={`text-[10px] sm:text-xs font-semibold whitespace-nowrap ${budgetExceeded ? "text-red-600" : "text-textLight"}`}
                           >

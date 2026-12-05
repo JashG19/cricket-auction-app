@@ -341,10 +341,20 @@ export const AuctionDashboard = () => {
                       />
                     )}
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <p className="font-bold text-text text-sm truncate">
-                          #{idx + 1} {team.team_name}
-                        </p>
+                      <div className="flex items-start justify-between gap-2 mb-1.5">
+                        <div className="min-w-0 leading-tight">
+                          <p className="font-bold text-text text-sm truncate">
+                            #{idx + 1} {team.team_name}
+                          </p>
+                          {team.owner_name && (
+                            <p
+                              className="text-xs text-textLight truncate"
+                              title={team.owner_name}
+                            >
+                              {team.owner_name}
+                            </p>
+                          )}
+                        </div>
                         <span className="bg-primary text-white text-xs px-2 py-0.5 rounded-full font-bold flex-shrink-0">
                           {team.squad?.length || 0}
                         </span>
