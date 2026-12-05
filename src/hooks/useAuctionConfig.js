@@ -38,14 +38,20 @@ export const useAuctionConfig = (auctionId, groupsList = null) => {
     !groupsList && auctionId ? `auctions/${auctionId}/groups` : null,
   );
 
-  // Use provided groupsList or loaded groupsData
-  const effectiveGroupsData =
-    groupsList?.length > 0
-      ? groupsList.reduce((acc, g, idx) => {
-          acc[g.id || idx] = g;
-          return acc;
-        }, {})
-      : groupsData;
+  // Use provided groupsList or loaded groupsData. Callers often pass a fresh
+  // array every render, so key on its contents: a new object each render made
+  // groupRules change every render, and effects depending on it never settled.
+  const groupsKey = groupsList?.length > 0 ? JSON.stringify(groupsList) : null;
+  const effectiveGroupsData = useMemo(
+    () =>
+      groupsKey
+        ? JSON.parse(groupsKey).reduce((acc, g, idx) => {
+            acc[g.id || idx] = g;
+            return acc;
+          }, {})
+        : groupsData,
+    [groupsKey, groupsData],
+  );
 
   const config = useMemo(() => {
     // Live groups are ALWAYS the source of truth for base prices, min/max per
