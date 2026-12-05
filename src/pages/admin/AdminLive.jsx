@@ -15,9 +15,6 @@ import {
 import {
   getTeamGroupCounts,
   checkTeamEligibilityWithMode,
-  getNextAplusPlayer,
-  getRandomPlayer,
-  getNextSequentialPlayer,
   isPhase1Complete,
   getSequentialProgress,
   normalizeGroupName,
@@ -34,8 +31,6 @@ import { ROUTES } from "../../constants/routes";
 import {
   IoPause,
   IoPlay,
-  IoArrowBack,
-  IoArrowForward,
   IoCheckmark,
   IoClose,
   IoRefresh,
@@ -145,16 +140,15 @@ export const AdminLive = () => {
     );
   }, [sortedPlayers, groupsList]);
 
-  // Current player - use ID-based selection for phase system, fall back to index
-  const currentPlayer = useMemo(() => {
-    if (currentPlayerId) {
-      return (
-        sortedPlayers.find((p) => String(p.id) === String(currentPlayerId)) ||
-        sortedPlayers[currentPlayerIndex]
-      );
-    }
-    return sortedPlayers[currentPlayerIndex];
-  }, [sortedPlayers, currentPlayerId, currentPlayerIndex]);
+  // Current player: only the one brought up from the player search
+  const currentPlayer = useMemo(
+    () =>
+      currentPlayerId
+        ? sortedPlayers.find((p) => String(p.id) === String(currentPlayerId)) ||
+          null
+        : null,
+    [sortedPlayers, currentPlayerId],
+  );
 
   const currentGroup = currentPlayer
     ? groupsList.find((g) => String(g.id) === String(currentPlayer.group_id))
@@ -372,111 +366,6 @@ export const AdminLive = () => {
     (p) => p.soldTo || p.unsold,
   ).length;
 
-  // Get next player based on current phase and auction mode
-  // PURE FUNCTION - does not modify state, just returns the next player
-  const getNextPlayer = () => {
-    // SEQUENTIAL MODE: Groups one after another
-    if (isSequentialMode) {
-      // Skip current player to get the NEXT one
-      // Function signature: getNextSequentialPlayer(players, groups, skipPlayerId, groupOrder, groupRules)
-      const nextPlayer = getNextSequentialPlayer(
-        sortedPlayers,
-        groupsList,
-        currentPlayer?.id,
-        groupOrder,
-        groupRules,
-      );
-      return nextPlayer;
-    }
-
-    // OPEN AFTER FIRST GROUP MODE: First group first, then random
-    if (auctionPhase === 1) {
-      // Phase 1: First group round
-      const nextFirstGroup = getNextAplusPlayer(
-        sortedPlayers,
-        groupsList,
-        unsoldAplusIds,
-        groupOrder,
-        openAfterGroup,
-      );
-      if (nextFirstGroup) {
-        return nextFirstGroup;
-      }
-
-      // If no first group left and all first group are sold, we should transition to Phase 2
-      // But don't modify state here - just return what Phase 2 would return
-      if (phase1Complete) {
-        return getRandomPlayer(sortedPlayers, groupsList, groupOrder, openAfterGroup);
-      }
-
-      return null;
-    } else {
-      // Phase 2: Random selection from remaining groups
-      return getRandomPlayer(sortedPlayers, groupsList, groupOrder, openAfterGroup);
-    }
-  };
-
-  // Handle phase transitions and side effects when actually advancing to next player
-  const advanceToNextPlayer = () => {
-    const nextPlayer = getNextPlayer();
-    if (!nextPlayer) return;
-
-    // Handle Open Auction mode side effects
-    if (!isSequentialMode) {
-      // Phase 1 to Phase 2 transition
-      if (auctionPhase === 1 && phase1Complete) {
-        setAuctionPhase(2);
-        setUnsoldAplusIds([]);
-      }
-
-      // Clear unsold flag for re-auctioned A+ players
-      if (
-        auctionPhase === 1 &&
-        nextPlayer.unsold &&
-        unsoldAplusIds.includes(nextPlayer.id)
-      ) {
-        const playerRef = ref(
-          db,
-          `auctions/${auctionId}/players/${nextPlayer.id}`,
-        );
-        update(playerRef, { unsold: null }).catch((err) =>
-          console.error("Error clearing unsold flag:", err),
-        );
-        setUnsoldAplusIds((prev) =>
-          prev.filter((id) => String(id) !== String(nextPlayer.id)),
-        );
-      }
-
-      // Clear unsold flag for Phase 2 re-auctioned players
-      if (auctionPhase === 2 && nextPlayer.unsold) {
-        const playerRef = ref(
-          db,
-          `auctions/${auctionId}/players/${nextPlayer.id}`,
-        );
-        update(playerRef, { unsold: null }).catch((err) =>
-          console.error("Error clearing unsold flag:", err),
-        );
-      }
-    }
-
-    // Set force reauction flag for unsold players
-    if (nextPlayer.unsold) {
-      setForceReauction(true);
-    } else {
-      setForceReauction(false);
-    }
-
-    setCurrentPlayerId(nextPlayer.id);
-  };
-
-  // Find the next unprocessed player after a given index (legacy, kept for compatibility)
-  const findNextUnsold = (afterIndex = currentPlayerIndex) => {
-    for (let i = afterIndex + 1; i < sortedPlayers.length; i++) {
-      if (!sortedPlayers[i].soldTo && !sortedPlayers[i].unsold) return i;
-    }
-    return -1;
-  };
-
   // Sync live bid to a lightweight path for high-frequency updates.
   useEffect(() => {
     if (!auctionId || sortedPlayers.length === 0) return;
@@ -566,88 +455,27 @@ export const AdminLive = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPlayerId, currentGroup?.base_price]);
 
-  // On initial load, advance to the first player based on phase and mode
+  // On load, show the player already on the projector (if any). Players are
+  // never picked automatically: the auctioneer brings each one up by search.
   useEffect(() => {
     if (
       initialAdvanceDone ||
-      !auctionData || // wait for settings such as open_after_group
+      !auctionData ||
       sortedPlayers.length === 0 ||
       groupsList.length === 0
     )
       return;
     setInitialAdvanceDone(true);
-    // Whatever is on the projector now counts as already seen, so following
-    // it can't undo the player picked below
-    syncedPlayerIdRef.current =
-      auctionData?.live_state?.currentPlayerId ?? null;
-
-    // Resume the player already on the projector (after a reload, or in a
-    // second tab) instead of picking a new one
-    const resumeId = auctionData?.live_state?.currentPlayerId;
-    const resumePlayer =
-      resumeId &&
-      sortedPlayers.find(
-        (p) => String(p.id) === String(resumeId) && !p.soldTo && !p.unsold,
-      );
-    if (resumePlayer) {
-      if (!isSequentialMode && phase1Complete) setAuctionPhase(2);
-      setCurrentPlayerId(resumePlayer.id);
-      return;
-    }
-
-    // SEQUENTIAL MODE: Start with next player in sequence
-    if (isSequentialMode) {
-      const nextPlayer = getNextSequentialPlayer(
-        sortedPlayers,
-        groupsList,
-        undefined,
-        groupOrder,
-        groupRules,
-      );
-      if (nextPlayer) {
-        setCurrentPlayerId(nextPlayer.id);
-      }
-      return;
-    }
-
-    // OPEN AFTER FIRST GROUP MODE
-    // Check if we should be in Phase 2 (all first group already sold)
-    if (phase1Complete) {
-      setAuctionPhase(2);
-      const nextPlayer = getRandomPlayer(sortedPlayers, groupsList, groupOrder, openAfterGroup);
-      if (nextPlayer) {
-        setCurrentPlayerId(nextPlayer.id);
-      }
-    } else {
-      // Phase 1: Start with first group player
-      const nextPlayer = getNextAplusPlayer(
-        sortedPlayers,
-        groupsList,
-        [],
-        groupOrder,
-        openAfterGroup,
-      );
-      if (nextPlayer) {
-        setCurrentPlayerId(nextPlayer.id);
-      } else {
-        // Fallback to first unprocessed player
-        const first = sortedPlayers[0];
-        if (first && (first.soldTo || first.unsold)) {
-          const nextIdx = findNextUnsold(-1);
-          if (nextIdx !== -1) setCurrentPlayerIndex(nextIdx);
-        }
-      }
-    }
-  }, [
-    sortedPlayers.length,
-    groupsList.length,
-    initialAdvanceDone,
-    isSequentialMode,
-    groupOrder,
-    groupRules,
-    auctionData,
-    openAfterGroup,
-  ]);
+    if (!isSequentialMode && phase1Complete) setAuctionPhase(2);
+    const onScreenId = auctionData?.live_state?.currentPlayerId ?? null;
+    // Whatever is on the projector now counts as already seen
+    syncedPlayerIdRef.current = onScreenId;
+    const onScreen =
+      onScreenId &&
+      sortedPlayers.find((p) => String(p.id) === String(onScreenId));
+    if (onScreen) setCurrentPlayerId(onScreen.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sortedPlayers.length, groupsList.length, initialAdvanceDone, auctionData]);
 
   // Play fanfare when auction completes
   useEffect(() => {
@@ -700,22 +528,7 @@ export const AdminLive = () => {
       showToast(`${currentPlayer.player_name} marked as unsold`, "info");
       play("unsold");
       setForceReauction(false); // Reset force flag
-
-      // Phase 1: Add phase-1 group players (A+ and A) to re-auction queue
-      const isPhase1Player = phase1GroupIds.has(String(currentPlayer.group_id));
-      if (auctionPhase === 1 && isPhase1Player) {
-        setUnsoldAplusIds((prev) => [...prev, currentPlayer.id]);
-        const playerGroup = phase1Groups.find(
-          (g) => String(g.id) === String(currentPlayer.group_id),
-        );
-        showToast(
-          `${playerGroup?.group_name || "Player"} will be re-auctioned after all A+ & A players`,
-          "warning",
-        );
-      }
-
-      // Advance to next player using phase logic
-      advanceToNextPlayer();
+      // The player stays on screen as UNSOLD; bring them back via search
     } catch (error) {
       showToast("Error: " + error.message, "error");
     }
@@ -830,8 +643,6 @@ export const AdminLive = () => {
         );
       }
 
-      // Advance to next player using phase logic
-      advanceToNextPlayer();
     } catch (error) {
       showToast("Error updating auction: " + error.message, "error");
     }
@@ -1020,6 +831,44 @@ export const AdminLive = () => {
             </div>
           )}
         </div>
+      </div>
+    );
+  }
+
+  // Nothing brought up yet: the auctioneer starts by searching a player
+  if (!currentPlayer) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-primary to-darkBg flex flex-col">
+        <Header showBranding={true} />
+        <div className="flex-1 p-4 flex items-start justify-center">
+          <div className="w-full max-w-xl mt-8 sm:mt-16">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h1 className="text-xl sm:text-3xl font-bold text-secondary truncate">
+                {auctionData?.name}
+              </h1>
+              <button
+                onClick={() =>
+                  window.open(ROUTES.PROJECTOR(auctionId), "_blank")
+                }
+                className="btn btn-sm bg-secondary text-primary text-xs"
+              >
+                Projector
+              </button>
+            </div>
+            <p className="text-white/80 text-sm sm:text-base mb-3">
+              Search a player and press Enter to bring them up for auction.
+              They appear on the projector, team and viewer screens.
+            </p>
+            <PlayerSearch
+              players={sortedPlayers}
+              groupsById={groupsById}
+              teamsById={teamsById}
+              currentPlayerId={null}
+              onSelect={handleSearchSelect}
+            />
+          </div>
+        </div>
+        <ToastContainer toasts={toasts} removeToast={removeToast} />
       </div>
     );
   }
@@ -1360,37 +1209,6 @@ export const AdminLive = () => {
                 )}
               </div>
 
-              {/* Navigation - Hidden on mobile when in bidding mode */}
-              <div className="hidden lg:flex gap-2 mt-2">
-                <button
-                  onClick={() =>
-                    setCurrentPlayerIndex(Math.max(0, currentPlayerIndex - 1))
-                  }
-                  disabled={currentPlayerIndex === 0}
-                  className="btn btn-sm flex-1 disabled:opacity-50 text-xs"
-                >
-                  <IoArrowBack size={12} /> Prev
-                </button>
-                <button
-                  onClick={() => {
-                    const nextIdx = findNextUnsold();
-                    if (nextIdx !== -1) {
-                      setCurrentPlayerIndex(nextIdx);
-                    } else {
-                      setCurrentPlayerIndex(
-                        Math.min(
-                          sortedPlayers.length - 1,
-                          currentPlayerIndex + 1,
-                        ),
-                      );
-                    }
-                  }}
-                  disabled={currentPlayerIndex === sortedPlayers.length - 1}
-                  className="btn btn-sm flex-1 disabled:opacity-50 text-xs"
-                >
-                  Next <IoArrowForward size={12} />
-                </button>
-              </div>
             </div>
 
             {/* Bidding Panel (Center) */}
@@ -1420,25 +1238,9 @@ export const AdminLive = () => {
                         }
                       </p>
                     )}
-                    <button
-                      onClick={() => {
-                        advanceToNextPlayer();
-                        // Reset bid for new player
-                        const nextPlayer = getNextPlayer();
-                        if (nextPlayer) {
-                          const playerGroup = groupsList.find(
-                            (g) => String(g.id) === String(nextPlayer.group_id),
-                          );
-                          if (playerGroup) {
-                            resetBid(playerGroup.base_price || 0);
-                          }
-                        }
-                      }}
-                      disabled={!getNextPlayer()}
-                      className="w-full btn btn-primary disabled:opacity-50 text-sm"
-                    >
-                      Next Player
-                    </button>
+                    <p className="text-xs sm:text-sm text-textLight">
+                      Search the next player to bring them up
+                    </p>
                   </div>
                 ) : (
                   <>
