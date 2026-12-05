@@ -50,6 +50,7 @@ import { db } from "../../utils/firebaseConfig";
 import { useSound } from "../../hooks/useSound";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
 import { PlayerStatsCard } from "../../components/PlayerStatsCard";
+import { PlayerSearch } from "../../components/PlayerSearch";
 import { IoAlertCircle } from "react-icons/io5";
 import confetti from "canvas-confetti";
 
@@ -635,6 +636,43 @@ export const AdminLive = () => {
     }
     return true;
   });
+
+  // Lookups for the player search results
+  const groupsById = useMemo(
+    () => new Map(groupsList.map((g) => [String(g.id), g])),
+    [groupsList],
+  );
+  const teamsById = useMemo(
+    () => new Map(teamsList.map((t) => [String(t.id), t])),
+    [teamsList],
+  );
+
+  // Bring a searched player up for auction
+  const handleSearchSelect = (player) => {
+    if (String(player.id) === String(currentPlayer?.id)) {
+      showToast(`${player.player_name} is already on screen`, "info");
+      return;
+    }
+    // Don't silently throw away a bid that is in progress
+    const basePrice = Number(currentGroup?.base_price) || 0;
+    if (
+      currentPlayer &&
+      !isPlayerProcessed &&
+      Number(currentBid) > basePrice &&
+      !window.confirm(
+        `${currentPlayer.player_name} is at ₹${Number(currentBid).toLocaleString()}. Switch to ${player.player_name}? The current bid will be reset.`,
+      )
+    ) {
+      return;
+    }
+    if (player.unsold) {
+      handleReauction(player);
+      return;
+    }
+    setForceReauction(false);
+    setCurrentPlayerId(player.id);
+    showToast(`${player.player_name} is now up for auction`, "success");
+  };
 
   // Bring an unsold player back into the auction
   const handleReauction = async (player) => {
@@ -1372,6 +1410,13 @@ export const AdminLive = () => {
 
             {/* Teams Sidebar (Right) */}
             <div className="lg:col-span-1 min-h-0 overflow-auto">
+              <PlayerSearch
+                players={sortedPlayers}
+                groupsById={groupsById}
+                teamsById={teamsById}
+                currentPlayerId={currentPlayer?.id}
+                onSelect={handleSearchSelect}
+              />
               <div className="bg-white rounded-lg shadow-xl p-2 sm:p-3">
                 <h3 className="text-sm sm:text-base font-bold text-primary mb-2">
                   Teams ({teamsList.length})
