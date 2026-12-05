@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
+import { IoSettings } from "react-icons/io5";
 import { useAuth } from "../hooks/useAuth";
+import { ROUTES } from "../constants/routes";
 import pcLogo from "/PCL_Logo.png";
 
 export const Header = ({ showBranding = true }) => {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, loading } = useAuth();
 
   return (
     <nav className="bg-darkBg bg-opacity-95 backdrop-blur-sm p-4 sm:p-5 border-b-2 border-secondary border-opacity-40 shadow-lg">
@@ -34,7 +36,7 @@ export const Header = ({ showBranding = true }) => {
           {/* User Info */}
           {user && (
             <>
-              <span className="text-sm sm:text-base text-gray-300 text-right">
+              <span className="hidden sm:inline text-sm sm:text-base text-gray-300 text-right">
                 {user.email}
               </span>
               {isAdmin && (
@@ -43,6 +45,18 @@ export const Header = ({ showBranding = true }) => {
                 </span>
               )}
             </>
+          )}
+
+          {/* Always offer a way in: the Home page only shows its Admin Panel
+              button once an admin session has loaded */}
+          {!loading && (
+            <Link
+              to={isAdmin ? ROUTES.ADMIN_SETUP : ROUTES.LOGIN}
+              className="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white font-semibold py-1.5 px-3 rounded-lg transition text-xs sm:text-sm border border-white/20 whitespace-nowrap no-underline"
+            >
+              <IoSettings size={14} />
+              {isAdmin ? "Admin Panel" : "Admin Login"}
+            </Link>
           )}
         </div>
       </div>
