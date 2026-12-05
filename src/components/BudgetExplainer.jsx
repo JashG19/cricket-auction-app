@@ -60,7 +60,7 @@ export const BudgetExplainer = () => {
       {/* Try it */}
       <div className="rounded-lg border border-border bg-lightBg p-3 space-y-3">
         <p className="text-xs font-bold uppercase tracking-wider text-primary">
-          Try it
+          Try it (example)
         </p>
         <p className="text-sm">
           Your wallet has <b>{rupees(WALLET)}</b>. <b>{PLAYER}</b> (group D) is
