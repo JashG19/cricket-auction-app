@@ -22,6 +22,7 @@ import {
   IoPeople,
   IoStatsChart,
   IoList,
+  IoDocumentText,
 } from "react-icons/io5";
 import {
   generateTeamInsights,
@@ -29,6 +30,8 @@ import {
   getRiskColorClass,
 } from "../../utils/strategyInsights";
 import { LiveBidAmount } from "../../components/LiveBidAmount";
+import { AuctionRules } from "../../components/AuctionRules";
+import { describeAuctionOrder, AUCTION_MODES } from "../../utils/auctionUtils";
 
 // Tab definitions
 const TABS = [
@@ -36,6 +39,7 @@ const TABS = [
   { key: "strategy", label: "Strategy", icon: IoStatsChart },
   { key: "wishlist", label: "Wishlist", icon: IoHeart },
   { key: "allPlayers", label: "All Players", icon: IoList },
+  { key: "rules", label: "Rules", icon: IoDocumentText },
 ];
 
 export const TeamOwnerView = () => {
@@ -125,7 +129,7 @@ export const TeamOwnerView = () => {
   );
 
   // Load dynamic auction config
-  const { groupRules, totalPlayersPerTeam } = useAuctionConfig(
+  const { groupRules, totalPlayersPerTeam, groupOrder } = useAuctionConfig(
     auctionId,
     groupsList,
   );
@@ -654,6 +658,18 @@ export const TeamOwnerView = () => {
         </div>
 
         {/* ===== TAB CONTENT ===== */}
+
+        {/* ---- Rules Tab ---- */}
+        {activeTab === "rules" && (
+          <AuctionRules
+            auctionOrderText={describeAuctionOrder(
+              auctionData?.auction_mode || AUCTION_MODES.OPEN_AFTER_APLUS,
+              groupsList,
+              groupOrder,
+              auctionData?.open_after_group || null,
+            )}
+          />
+        )}
 
         {/* ---- My Players Tab ---- */}
         {activeTab === "myPlayers" && (

@@ -554,11 +554,26 @@ export const AdminSetup = () => {
   };
 
   // Update auction mode for existing auction
+  // Open auction: groups up to and including this one go in order, the rest random
+  const handleUpdateOpenAfterGroup = async (auctionId, groupName) => {
+    try {
+      await updateAuction(auctionId, { open_after_group: groupName || null });
+      showToast(
+        groupName
+          ? `Open auction now starts after group ${groupName}`
+          : "Open auction reset to the first two groups",
+        "success",
+      );
+    } catch (error) {
+      showToast("Error updating open auction group: " + error.message, "error");
+    }
+  };
+
   const handleUpdateAuctionMode = async (auctionId, newMode) => {
     try {
       await updateAuction(auctionId, { auction_mode: newMode });
       showToast(
-        `Auction mode updated to ${newMode === "open_after_aplus" ? "Open After A+" : "Sequential Groups"}`,
+        `Auction mode updated to ${newMode === "open_after_aplus" ? "Open Auction" : "Sequential Groups"}`,
         "success",
       );
     } catch (error) {
@@ -921,12 +936,12 @@ export const AdminSetup = () => {
                                     )}
                                   </div>
                                   <span className="font-semibold text-text text-sm">
-                                    Open After A+
+                                    Open Auction
                                   </span>
                                 </div>
                                 <p className="text-xs text-textLight ml-5 mt-1">
-                                  A+ sequential → then random from remaining
-                                  groups
+                                  First groups in order → then random from the
+                                  rest (choose below)
                                 </p>
                               </label>
 
@@ -974,6 +989,61 @@ export const AdminSetup = () => {
                                 </p>
                               </label>
                             </div>
+
+                            {/* Open auction start group — shown only in open mode */}
+                            {(auction.auction_mode || "open_after_aplus") ===
+                              "open_after_aplus" &&
+                              settingsGroupsList.length > 0 &&
+                              (() => {
+                                const groupNames = getExistingGroupOrder(
+                                  auction,
+                                ).filter((name) =>
+                                  settingsGroupsList.some(
+                                    (g) => g.group_name === name,
+                                  ),
+                                );
+                                return (
+                                  <div className="mt-4 pt-3 border-t border-border">
+                                    <label
+                                      htmlFor={`openAfter-${auction.id}`}
+                                      className="block text-sm font-semibold text-text mb-1"
+                                    >
+                                      Open auction starts after group
+                                    </label>
+                                    <p className="text-xs text-textLight mb-2">
+                                      Groups up to this one go first, in
+                                      order. All later groups come up in
+                                      random order.
+                                    </p>
+                                    <select
+                                      id={`openAfter-${auction.id}`}
+                                      value={auction.open_after_group || ""}
+                                      onChange={(e) =>
+                                        handleUpdateOpenAfterGroup(
+                                          auction.id,
+                                          e.target.value,
+                                        )
+                                      }
+                                      className="w-full sm:w-auto border border-border rounded-md px-3 py-2 text-sm"
+                                    >
+                                      <option value="">
+                                        Default (first two groups:{" "}
+                                        {groupNames.slice(0, 2).join(" & ")})
+                                      </option>
+                                      {groupNames.map((name, idx) => (
+                                        <option key={name} value={name}>
+                                          {name} —{" "}
+                                          {idx === 0
+                                            ? `${name} first, then random`
+                                            : `${groupNames
+                                                .slice(0, idx + 1)
+                                                .join(" → ")} first, then random`}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                );
+                              })()}
 
                             {/* Group sequence reorder — shown only in sequential mode */}
                             {auction.auction_mode === "sequential" &&
@@ -1370,13 +1440,13 @@ export const AdminSetup = () => {
                             )}
                           </div>
                           <span className="font-semibold text-text">
-                            Open After A+
+                            Open Auction
                           </span>
                         </div>
                         <p className="text-sm text-textLight ml-6">
-                          A+ players are auctioned first sequentially. After all
-                          A+ are sold, players from remaining groups are
-                          selected randomly.
+                          The first groups are auctioned in order, then the
+                          remaining players come up randomly. Choose where the
+                          random round starts in Auction Settings after creating.
                         </p>
                       </label>
 

@@ -115,6 +115,8 @@ export const AdminLive = () => {
   const auctionMode =
     auctionData?.auction_mode || AUCTION_MODES.OPEN_AFTER_APLUS;
   const isSequentialMode = auctionMode === AUCTION_MODES.SEQUENTIAL;
+  // Last group auctioned in order before the open (random) round
+  const openAfterGroup = auctionData?.open_after_group || null;
 
   // Sort players by group order (groups are in Firebase creation order)
   const sortedPlayers = useMemo(() => {
@@ -295,8 +297,13 @@ export const AdminLive = () => {
 
   // Check if Phase 1 (first group round) is complete
   const phase1Complete = useMemo(() => {
-    return isPhase1Complete(sortedPlayers, groupsList, groupOrder);
-  }, [sortedPlayers, groupsList, groupOrder]);
+    return isPhase1Complete(
+      sortedPlayers,
+      groupsList,
+      groupOrder,
+      openAfterGroup,
+    );
+  }, [sortedPlayers, groupsList, groupOrder, openAfterGroup]);
 
   // First group info for phase tracking (dynamic - not hardcoded to "A+")
   const firstGroup = useMemo(
@@ -305,8 +312,8 @@ export const AdminLive = () => {
   );
   // Both phase-1 groups (A+ and A) — used for unsold queue and display
   const phase1Groups = useMemo(
-    () => getPhase1Groups(groupsList, groupOrder),
-    [groupsList, groupOrder],
+    () => getPhase1Groups(groupsList, groupOrder, openAfterGroup),
+    [groupsList, groupOrder, openAfterGroup],
   );
   const phase1GroupIds = useMemo(
     () => new Set(phase1Groups.map((g) => String(g.id))),
@@ -359,6 +366,7 @@ export const AdminLive = () => {
         groupsList,
         unsoldAplusIds,
         groupOrder,
+        openAfterGroup,
       );
       if (nextFirstGroup) {
         return nextFirstGroup;
@@ -367,13 +375,13 @@ export const AdminLive = () => {
       // If no first group left and all first group are sold, we should transition to Phase 2
       // But don't modify state here - just return what Phase 2 would return
       if (phase1Complete) {
-        return getRandomPlayer(sortedPlayers, groupsList, groupOrder);
+        return getRandomPlayer(sortedPlayers, groupsList, groupOrder, openAfterGroup);
       }
 
       return null;
     } else {
       // Phase 2: Random selection from remaining groups
-      return getRandomPlayer(sortedPlayers, groupsList, groupOrder);
+      return getRandomPlayer(sortedPlayers, groupsList, groupOrder, openAfterGroup);
     }
   };
 
@@ -498,6 +506,7 @@ export const AdminLive = () => {
   useEffect(() => {
     if (
       initialAdvanceDone ||
+      !auctionData || // wait for settings such as open_after_group
       sortedPlayers.length === 0 ||
       groupsList.length === 0
     )
@@ -523,7 +532,7 @@ export const AdminLive = () => {
     // Check if we should be in Phase 2 (all first group already sold)
     if (phase1Complete) {
       setAuctionPhase(2);
-      const nextPlayer = getRandomPlayer(sortedPlayers, groupsList, groupOrder);
+      const nextPlayer = getRandomPlayer(sortedPlayers, groupsList, groupOrder, openAfterGroup);
       if (nextPlayer) {
         setCurrentPlayerId(nextPlayer.id);
       }
@@ -534,6 +543,7 @@ export const AdminLive = () => {
         groupsList,
         [],
         groupOrder,
+        openAfterGroup,
       );
       if (nextPlayer) {
         setCurrentPlayerId(nextPlayer.id);
@@ -553,6 +563,8 @@ export const AdminLive = () => {
     isSequentialMode,
     groupOrder,
     groupRules,
+    auctionData,
+    openAfterGroup,
   ]);
 
   // Play fanfare when auction completes

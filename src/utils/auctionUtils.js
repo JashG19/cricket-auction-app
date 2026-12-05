@@ -264,30 +264,80 @@ export const getFirstGroup = (groups, groupOrder = GROUP_ORDER) => {
  * @param {Array} groupOrder - Order of groups (defaults to GROUP_ORDER)
  * @returns {Array} - Up to two group objects
  */
-export const getPhase1Groups = (groups, groupOrder = GROUP_ORDER) => {
+const groupKey = (name) =>
+  String(name || "")
+    .replace(/^Group\s*/i, "")
+    .trim()
+    .toUpperCase();
+
+/**
+ * All groups in auction order (groupOrder first, else each group's order field)
+ */
+export const getGroupsInAuctionOrder = (groups, groupOrder = GROUP_ORDER) => {
   if (!groups || groups.length === 0) return [];
   const order = Array.isArray(groupOrder) ? groupOrder : GROUP_ORDER;
   const result = [];
   for (const groupName of order) {
-    const group = groups.find((g) => {
-      const normalized = g.group_name
-        ?.replace(/^Group\s*/i, "")
-        .trim()
-        .toUpperCase();
-      return normalized === groupName.toUpperCase();
-    });
-    if (group) {
-      result.push(group);
-      if (result.length === 2) break;
-    }
+    const group = groups.find((g) => groupKey(g.group_name) === groupKey(groupName));
+    if (group && !result.includes(group)) result.push(group);
   }
   if (result.length === 0) {
-    const sorted = [...groups].sort(
-      (a, b) => (a.order || 999) - (b.order || 999),
-    );
-    return sorted.slice(0, 2);
+    return [...groups].sort((a, b) => (a.order || 999) - (b.order || 999));
   }
   return result;
+};
+
+/**
+ * Groups auctioned in order before the open (random) round starts.
+ * openAfterGroup (auction setting) = last group of that first round; when it
+ * isn't set, the first two groups are used, as before the setting existed.
+ */
+export const getPhase1Groups = (
+  groups,
+  groupOrder = GROUP_ORDER,
+  openAfterGroup = null,
+) => {
+  const ordered = getGroupsInAuctionOrder(groups, groupOrder);
+  if (openAfterGroup) {
+    const index = ordered.findIndex(
+      (g) => groupKey(g.group_name) === groupKey(openAfterGroup),
+    );
+    if (index !== -1) return ordered.slice(0, index + 1);
+  }
+  return ordered.slice(0, 2);
+};
+
+/**
+ * One-line, plain-English description of the order players come up in,
+ * for the owners' Rules tab.
+ */
+export const describeAuctionOrder = (
+  auctionMode,
+  groups,
+  groupOrder = GROUP_ORDER,
+  openAfterGroup = null,
+) => {
+  const ordered = getGroupsInAuctionOrder(groups, groupOrder);
+  const names = ordered.map((g) => groupKey(g.group_name));
+  if (names.length === 0) return "";
+  if (auctionMode === AUCTION_MODES.SEQUENTIAL) {
+    return `Players come up group by group: ${names.join(" → ")}.`;
+  }
+  const first = getPhase1Groups(groups, groupOrder, openAfterGroup).map((g) =>
+    groupKey(g.group_name),
+  );
+  const rest = names.filter((n) => !first.includes(n));
+  // "A", "A and B+", "A, B+ and B"
+  const list = (items) =>
+    items.length <= 1
+      ? items.join("")
+      : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+  const firstText =
+    first.length === 1
+      ? `${first[0]} players go first`
+      : `${list(first)} players go first, in that order`;
+  if (rest.length === 0) return `${firstText}.`;
+  return `${firstText}. After that, all ${list(rest)} players come up in random order.`;
 };
 
 /**
@@ -306,8 +356,9 @@ export const getNextAplusPlayer = (
   groups,
   unsoldFirstGroupIds = [],
   groupOrder = GROUP_ORDER,
+  openAfterGroup = null,
 ) => {
-  const phase1Groups = getPhase1Groups(groups, groupOrder);
+  const phase1Groups = getPhase1Groups(groups, groupOrder, openAfterGroup);
   if (phase1Groups.length === 0) return null;
 
   for (const group of phase1Groups) {
@@ -345,8 +396,13 @@ export const getNextAplusPlayer = (
  * @param {Array} groupOrder - Order of groups (defaults to GROUP_ORDER)
  * @returns {boolean}
  */
-export const isPhase1Complete = (players, groups, groupOrder = GROUP_ORDER) => {
-  const phase1Groups = getPhase1Groups(groups, groupOrder);
+export const isPhase1Complete = (
+  players,
+  groups,
+  groupOrder = GROUP_ORDER,
+  openAfterGroup = null,
+) => {
+  const phase1Groups = getPhase1Groups(groups, groupOrder, openAfterGroup);
   if (phase1Groups.length === 0) return true;
 
   return phase1Groups.every((group) => {
@@ -364,8 +420,13 @@ export const isPhase1Complete = (players, groups, groupOrder = GROUP_ORDER) => {
  * @param {Array} groupOrder - Order of groups (defaults to GROUP_ORDER)
  * @returns {Object|null} - Random unsold non-phase-1 player, or null if all sold
  */
-export const getRandomPlayer = (players, groups, groupOrder = GROUP_ORDER) => {
-  const phase1Groups = getPhase1Groups(groups, groupOrder);
+export const getRandomPlayer = (
+  players,
+  groups,
+  groupOrder = GROUP_ORDER,
+  openAfterGroup = null,
+) => {
+  const phase1Groups = getPhase1Groups(groups, groupOrder, openAfterGroup);
   const phase1Ids = new Set(phase1Groups.map((g) => String(g.id)));
 
   const availablePlayers = players.filter((p) => {
@@ -392,6 +453,7 @@ export const getNextAuctionPlayer = (
   groups,
   unsoldFirstGroupIds = [],
   groupOrder = GROUP_ORDER,
+  openAfterGroup = null,
 ) => {
   if (phase === 1) {
     const nextPlayer = getNextAplusPlayer(
@@ -399,6 +461,7 @@ export const getNextAuctionPlayer = (
       groups,
       unsoldFirstGroupIds,
       groupOrder,
+      openAfterGroup,
     );
     if (nextPlayer) {
       return { player: nextPlayer, shouldTransitionToPhase2: false };
@@ -408,7 +471,12 @@ export const getNextAuctionPlayer = (
   }
 
   // Phase 2: Random selection
-  const randomPlayer = getRandomPlayer(players, groups, groupOrder);
+  const randomPlayer = getRandomPlayer(
+    players,
+    groups,
+    groupOrder,
+    openAfterGroup,
+  );
   return { player: randomPlayer, shouldTransitionToPhase2: false };
 };
 
