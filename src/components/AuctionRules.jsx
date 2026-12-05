@@ -4,6 +4,7 @@ import {
   IoWallet,
   IoGitCompare,
 } from "react-icons/io5";
+import { BudgetExplainer } from "./BudgetExplainer";
 
 // Short, glanceable auction rules for team owners
 const RuleCard = ({ icon: Icon, title, children }) => (
@@ -57,17 +58,10 @@ export const AuctionRules = ({ auctionOrderText }) => (
       </RuleCard>
     )}
 
-    <RuleCard icon={IoWallet} title="Flexible budget">
-      <Point>
-        <b>Flexible</b> = money left − base price of every empty slot you still
-        have to fill.
-      </Point>
-      <Point>
-        When a player is up, his slot&apos;s base price is added back:
-        ₹1,650 + ₹200 = <b>₹1,850 max bid</b>.
-      </Point>
+    <RuleCard icon={IoWallet} title="Flexible budget & max bid">
+      <BudgetExplainer />
       <p className="text-xs text-textLight pt-1">
-        Your live number is on the Strategy tab.
+        Your own numbers are on the Strategy tab.
       </p>
     </RuleCard>
 
