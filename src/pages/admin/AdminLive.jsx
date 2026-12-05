@@ -171,7 +171,9 @@ export const AdminLive = () => {
       Number(auctionData?.max_players_per_team) || totalPlayersPerTeam || 9;
     const currentGroupName = currentGroup?.group_name || null;
     const incrementValue = Number(currentGroup?.increment_value) || 0;
-    const bid = (Number(currentBid) || 0) + incrementValue;
+    const currentBidValue = Number(currentBid) || 0;
+    // The alert warns one step early: can the team afford the NEXT bid?
+    const bid = currentBidValue + incrementValue;
 
     return teamsList.map((team) => {
       // Get team's current group counts
@@ -183,18 +185,44 @@ export const AdminLive = () => {
       );
 
       // Use mode-aware eligibility checker
-      const eligibility = checkTeamEligibilityWithMode(
-        team,
-        bid,
-        currentGroupName,
-        groupCounts,
-        auctionMode,
-        groupsList,
-        sortedPlayers,
-        maxSquadSize,
-        groupOrder,
-        groupRules,
+      const checkAt = (amount) =>
+        checkTeamEligibilityWithMode(
+          team,
+          amount,
+          currentGroupName,
+          groupCounts,
+          auctionMode,
+          groupsList,
+          sortedPlayers,
+          maxSquadSize,
+          groupOrder,
+          groupRules,
+        );
+      const eligibility = checkAt(bid);
+
+      // Name the bid the numbers refer to, so "after bid" isn't read as the
+      // bid on screen, and say when the team can still hold the current bid
+      let reasons = eligibility.reasons.map((reason) =>
+        reason.replace(
+          "after bid",
+          `after bidding ₹${bid.toLocaleString()}`,
+        ),
       );
+      // Selling uses the bid on screen, not the next one
+      const eligibilityNow =
+        incrementValue > 0 ? checkAt(currentBidValue) : eligibility;
+      const reasonsNow = eligibilityNow.reasons.map((reason) =>
+        reason.replace(
+          "after bid",
+          `after bidding ₹${currentBidValue.toLocaleString()}`,
+        ),
+      );
+      if (!eligibility.eligible && eligibilityNow.eligible) {
+        reasons = [
+          `Can stay at ₹${currentBidValue.toLocaleString()} but can't go to ₹${bid.toLocaleString()}`,
+          ...reasons,
+        ];
+      }
 
       const normalizedGroupName = normalizeGroupName(
         currentGroupName,
@@ -208,7 +236,10 @@ export const AdminLive = () => {
         squadFull: eligibility.squadFull,
         groupFull: eligibility.groupFull,
         groupCount: groupCounts[normalizedGroupName] || 0,
-        reasons: eligibility.reasons,
+        reasons,
+        // Can this team buy the player at the current bid? (Sold pop-up)
+        canBuyNow: eligibilityNow.eligible,
+        reasonsNow,
         minReserveNeeded: eligibility.minReserveNeeded,
         budgetAfterBid: eligibility.budgetAfterBid,
         groupCounts, // Full breakdown for debugging/display
@@ -1600,7 +1631,7 @@ export const AdminLive = () => {
         <div className="space-y-3 max-h-60 overflow-y-auto">
           {teamsList.map((team) => {
             const info = teamEligibility.find((e) => e.teamId === team.id);
-            const disabled = info && !info.eligible;
+            const disabled = info && !info.canBuyNow;
 
             return (
               <button
@@ -1646,9 +1677,9 @@ export const AdminLive = () => {
                       </span>
                     )}
                   </div>
-                  {disabled && info.reasons.length > 0 && (
+                  {disabled && info.reasonsNow.length > 0 && (
                     <div className="text-xs text-red-500 font-semibold mt-1">
-                      {info.reasons.join(" | ")}
+                      {info.reasonsNow.join(" | ")}
                     </div>
                   )}
                 </div>
