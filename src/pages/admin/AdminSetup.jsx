@@ -65,6 +65,8 @@ export const AdminSetup = () => {
   const [editingExistingGroup, setEditingExistingGroup] = useState(null);
   const [editingExistingTeam, setEditingExistingTeam] = useState(null);
   const [shareAuctionId, setShareAuctionId] = useState(null);
+  // Auction being renamed: { id, name } where name is the text being edited
+  const [renamingAuction, setRenamingAuction] = useState(null);
   const [existingGroupForm, setExistingGroupForm] = useState({
     group_name: "",
     base_price: "",
@@ -635,6 +637,36 @@ export const AdminSetup = () => {
   };
 
   // Hide/show auction from Home "Live Auctions" section
+  const handleRenameAuction = async () => {
+    if (!renamingAuction) return;
+    const newName = renamingAuction.name.trim();
+    const current = existingAuctions.find((a) => a.id === renamingAuction.id);
+    if (!newName) {
+      showToast("Auction name can't be empty", "error");
+      return;
+    }
+    if (newName === current?.name) {
+      setRenamingAuction(null);
+      return;
+    }
+    const taken = existingAuctions.some(
+      (a) =>
+        a.id !== renamingAuction.id &&
+        (a.name || "").trim().toLowerCase() === newName.toLowerCase(),
+    );
+    if (taken) {
+      showToast(`Another auction is already called "${newName}"`, "error");
+      return;
+    }
+    try {
+      await updateAuction(renamingAuction.id, { name: newName });
+      showToast(`Renamed to "${newName}"`, "success");
+      setRenamingAuction(null);
+    } catch (error) {
+      showToast("Error renaming auction: " + error.message, "error");
+    }
+  };
+
   const handleToggleLiveVisibility = async (auctionId, isHidden) => {
     try {
       await updateAuction(auctionId, { hidden_from_live: !isHidden });
@@ -700,9 +732,24 @@ export const AdminSetup = () => {
                   >
                     <div className="flex justify-between items-start gap-2 mb-4">
                       <div className="min-w-0">
-                        <h3 className="text-lg sm:text-xl font-bold text-primary truncate">
-                          {auction.name}
-                        </h3>
+                        <div className="flex items-center gap-1 min-w-0">
+                          <h3 className="text-lg sm:text-xl font-bold text-primary truncate">
+                            {auction.name}
+                          </h3>
+                          <button
+                            onClick={() =>
+                              setRenamingAuction({
+                                id: auction.id,
+                                name: auction.name || "",
+                              })
+                            }
+                            className="flex-shrink-0 p-1 rounded text-textLight hover:text-primary hover:bg-lightBg transition"
+                            title="Rename auction"
+                            aria-label={`Rename ${auction.name}`}
+                          >
+                            <IoPencil size={16} />
+                          </button>
+                        </div>
                         <p className="text-sm text-textLight">
                           {auction.date
                             ? new Date(auction.date).toLocaleDateString()
@@ -2157,6 +2204,43 @@ export const AdminSetup = () => {
               )}
             </div>
           </div>
+        </Modal>
+
+        {/* Rename Auction Modal */}
+        <Modal
+          isOpen={!!renamingAuction}
+          title="Rename Auction"
+          onClose={() => setRenamingAuction(null)}
+          onCancel={() => setRenamingAuction(null)}
+          onConfirm={handleRenameAuction}
+          confirmText="Save Name"
+        >
+          {renamingAuction && (
+            <div>
+              <label className="block font-semibold text-text mb-2">
+                Auction Name
+              </label>
+              <input
+                type="text"
+                autoFocus
+                value={renamingAuction.name}
+                onChange={(e) =>
+                  setRenamingAuction({
+                    ...renamingAuction,
+                    name: e.target.value,
+                  })
+                }
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleRenameAuction();
+                }}
+                className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:border-primary"
+              />
+              <p className="text-xs text-textLight mt-2">
+                Only the name changes. Players, teams, bids and viewer links
+                stay the same.
+              </p>
+            </div>
+          )}
         </Modal>
 
         {/* QR Code Share Modal */}
