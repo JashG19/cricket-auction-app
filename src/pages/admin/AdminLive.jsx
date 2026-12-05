@@ -525,32 +525,36 @@ export const AdminLive = () => {
   // open Live page follows it, so two tabs (or a reload) can't fight over
   // which player is shown.
   const remotePlayerId = auctionData?.live_state?.currentPlayerId ?? null;
-  const remotePlayerIdRef = useRef(remotePlayerId);
-  remotePlayerIdRef.current = remotePlayerId;
+  // The player this page and live_state last agreed on. Publishing and
+  // following both update it, so a followed player is never published back
+  // and a published player is never followed back (no ping-pong).
+  const syncedPlayerIdRef = useRef(null);
 
-  // Another Live page changed the player: show the same one here
-  useEffect(() => {
-    if (!initialAdvanceDone || !remotePlayerId) return;
-    if (String(remotePlayerId) === String(currentPlayer?.id)) return;
-    const player = sortedPlayers.find(
-      (p) => String(p.id) === String(remotePlayerId),
-    );
-    if (!player) return;
-    setForceReauction(Boolean(player.unsold));
-    setCurrentPlayerId(player.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remotePlayerId, initialAdvanceDone]);
-
-  // This page changed the player: publish it. Only once the first player has
-  // been chosen, and never echo back a player that came from live_state.
+  // This page changed the player (search, sold, unsold, next): publish it
   useEffect(() => {
     if (!auctionId || !initialAdvanceDone || !currentPlayer?.id) return;
-    if (String(currentPlayer.id) === String(remotePlayerIdRef.current)) return;
+    if (String(currentPlayer.id) === String(syncedPlayerIdRef.current)) return;
+    syncedPlayerIdRef.current = currentPlayer.id;
     update(ref(db, `auctions/${auctionId}/live_state`), {
       currentPlayerId: currentPlayer.id,
       updatedAt: new Date().toISOString(),
     });
   }, [auctionId, initialAdvanceDone, currentPlayer?.id]);
+
+  // Another Live page changed the player: show the same one here
+  useEffect(() => {
+    if (!initialAdvanceDone || !remotePlayerId) return;
+    if (String(remotePlayerId) === String(syncedPlayerIdRef.current)) return;
+    const player = sortedPlayers.find(
+      (p) => String(p.id) === String(remotePlayerId),
+    );
+    if (!player) return;
+    syncedPlayerIdRef.current = player.id;
+    setForceReauction(Boolean(player.unsold));
+    setCurrentPlayerId(player.id);
+    // Only when live_state actually changes, not when this page starts up
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remotePlayerId]);
 
   // Initialize bid when switching to a new player (only when player ID changes)
   useEffect(() => {
@@ -572,6 +576,10 @@ export const AdminLive = () => {
     )
       return;
     setInitialAdvanceDone(true);
+    // Whatever is on the projector now counts as already seen, so following
+    // it can't undo the player picked below
+    syncedPlayerIdRef.current =
+      auctionData?.live_state?.currentPlayerId ?? null;
 
     // Resume the player already on the projector (after a reload, or in a
     // second tab) instead of picking a new one
