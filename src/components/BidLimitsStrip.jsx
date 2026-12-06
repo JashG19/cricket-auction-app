@@ -97,7 +97,16 @@ export const BidLimitsStrip = ({ limits, playerId, bid }) => {
     prevRef.current = next;
 
     if (newlyOut.length > 0) {
-      setCallout({ key: `${playerId}-${bid}`, teams: newlyOut });
+      // Quick raises: add to the callout still showing instead of replacing it
+      setCallout((prev) => {
+        const kept =
+          prev && prev.playerId === playerId
+            ? prev.teams.filter(
+                (t) => !newlyOut.some((n) => String(n.teamId) === String(t.teamId)),
+              )
+            : [];
+        return { playerId, key: `${playerId}-${bid}`, teams: [...kept, ...newlyOut] };
+      });
       clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => setCallout(null), CALLOUT_MS);
     }

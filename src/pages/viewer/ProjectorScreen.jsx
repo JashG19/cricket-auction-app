@@ -136,7 +136,11 @@ export const ProjectorScreen = () => {
     };
     fit();
     window.addEventListener("resize", fit);
+    // The web font can load after the first fit and make the text taller
+    let active = true;
+    document.fonts?.ready?.then(() => active && fit());
     return () => {
+      active = false;
       window.removeEventListener("resize", fit);
       els.forEach((el) => {
         el.style.zoom = "";

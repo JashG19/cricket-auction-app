@@ -343,3 +343,145 @@ describe("findNewlyOutTeams", () => {
     expect(findNewlyOutTeams(prev, next)).toHaveLength(1);
   });
 });
+
+describe("getTeamBidLimits — group cap lowered while bidding", () => {
+  it("judges a capped team by its budget, not the new cap", () => {
+    // A is capped at ₹1,300; the bid is already ₹1,400 (cap lowered in Setup)
+    const rich = team("rich", 6000);
+    const poor = team("poor", 3700); // max ₹1,100 by budget
+    const [r, p] = limitsFor([rich, poor], "A", 1400);
+    expect(r.status).toBe(S.IN);
+    expect(r.maxBid).toBe(1300);
+    expect(p.status).toBe(S.OUT);
+  });
+});
+
+// Seeded random auctions, compared with the auctioneer's red/green rule
+describe("getTeamBidLimits — random auctions match the auctioneer's rule", () => {
+  let seed = 20261206;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  const pick = (xs) => xs[Math.floor(rand() * xs.length)];
+  const int = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
+  const maybeString = (n) => (rand() < 0.3 ? String(n) : n);
+
+  // Same rule building as useAuctionConfig
+  const rulesFrom = (groups) => {
+    const rules = {};
+    groups.forEach((g, i) => {
+      rules[g.group_name] = {
+        basePrice: parseInt(g.base_price) || 0,
+        minPerTeam: parseInt(g.min_per_team) || 1,
+        maxPerTeam: parseInt(g.max_per_team) || 1,
+        order: i + 1,
+        incrementValue: parseInt(g.increment_value) || 10,
+        maxBidCap: parseInt(g.max_bid_cap) || 0,
+      };
+    });
+    return rules;
+  };
+
+  const makeAuction = () => {
+    const names = ["A+", "A", "B+", "B", "C", "D", "E", "X"].slice(0, int(3, 7));
+    const groups = names.map((name, i) => {
+      const base = int(1, 16) * 50;
+      const inc = pick([0, 25, 50, 50, 100]);
+      const capKind = rand();
+      const cap =
+        capKind < 0.5
+          ? pick([0, "", undefined])
+          : capKind < 0.8
+            ? base + int(1, 12) * (inc || 50) // on the ladder
+            : base + int(1, 600); // off the ladder
+      const max = int(1, 3);
+      return {
+        id: `g${i}`,
+        group_name: name,
+        base_price: maybeString(base),
+        increment_value: maybeString(inc),
+        max_bid_cap: cap === undefined ? undefined : maybeString(cap),
+        min_per_team: maybeString(int(1, max)),
+        max_per_team: maybeString(max),
+      };
+    });
+    const players = groups.flatMap((g) =>
+      Array.from({ length: 4 }, (_, n) => ({
+        id: `${g.id}p${n}`,
+        group_id: g.id,
+        soldTo: rand() < 0.3 ? "someone" : undefined,
+      })),
+    );
+    const teams = Array.from({ length: int(2, 8) }, (_, i) => ({
+      id: `t${i}`,
+      team_name: `Team ${i}`,
+      budget_remaining: maybeString(int(0, 120) * 50),
+      squad: players.filter(() => rand() < 0.12).map((p) => p.id),
+    }));
+    const rules = rulesFrom(groups);
+    const order = Object.keys(rules);
+    const total = Object.values(rules).reduce((s, r) => s + r.maxPerTeam, 0);
+    return {
+      groups, players, teams, rules, order,
+      mode: pick([AUCTION_MODES.OPEN_AFTER_APLUS, AUCTION_MODES.SEQUENTIAL]),
+      maxSquad: pick([total, total, int(2, total)]),
+    };
+  };
+
+  it("agrees on every reachable bid for 300 random auctions", () => {
+    let checked = 0;
+    const mismatches = [];
+    for (let n = 0; n < 300; n++) {
+      const a = makeAuction();
+      for (const g of a.groups) {
+        const base = Number(g.base_price);
+        const inc = Number(g.increment_value) || 0;
+        const cap = Number(g.max_bid_cap) || 0;
+        const ceiling = Math.max(...a.teams.map((t) => Number(t.budget_remaining))) + 2 * (inc || 50);
+        const bids = inc > 0 ? [] : [base, base + 37, ceiling];
+        for (let b = base; inc > 0 && b <= ceiling; b += inc) bids.push(b);
+
+        for (const bid of bids) {
+          if (cap > 0 && bid > cap) continue; // the Live page can't go past the cap
+          const limits = getTeamBidLimits({
+            teams: a.teams, players: a.players, groups: a.groups, currentGroup: g,
+            currentBid: bid, auctionMode: a.mode, groupRules: a.rules,
+            groupOrder: a.order, maxSquadSize: a.maxSquad,
+          });
+          a.teams.forEach((t, i) => {
+            const r = limits[i];
+            const counts = getTeamGroupCounts(t.squad, a.players, a.groups, a.rules);
+            const check = (amt) =>
+              checkTeamEligibilityWithMode(t, amt, g.group_name, counts, a.mode,
+                a.groups, a.players, a.maxSquad, a.order, a.rules);
+            const now = check(bid);
+            const next = check(bid + inc);
+            const full = now.squadFull || now.groupFull;
+            const projFull = r.status === S.SQUAD_FULL || r.status === S.GROUP_FULL;
+            const atCap = cap > 0 && bid + inc > cap; // nobody can raise
+            const ok =
+              full === projFull &&
+              (projFull ||
+                ((r.status === S.OUT) === !now.eligible &&
+                  (atCap ||
+                    (r.status === S.LIMIT || r.status === S.OUT) === !next.eligible)));
+            if (!ok) mismatches.push({ n, group: g.group_name, bid, inc, cap, status: r.status, maxBid: r.maxBid });
+
+            // The max is a bid the team can make, on the ladder, within the cap
+            if (r.maxBid !== null) {
+              expect(check(r.maxBid).eligible).toBe(true);
+              if (inc > 0) expect((r.maxBid - base) % inc).toBe(0);
+              if (cap > 0) expect(r.maxBid).toBeLessThanOrEqual(cap);
+              const capped = cap > 0 && r.maxBid + inc > cap;
+              if (inc > 0 && !capped) expect(check(r.maxBid + inc).eligible).toBe(false);
+            }
+            checked++;
+          });
+        }
+      }
+    }
+    expect(mismatches.slice(0, 5)).toEqual([]);
+    expect(checked).toBeGreaterThan(10000);
+  });
+});

@@ -111,6 +111,50 @@ describe("BidLimitsStrip", () => {
     expect(text).not.toContain("c can't");
   });
 
+  it("adds to the callout on quick raises instead of replacing it", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(
+      <BidLimitsStrip
+        playerId="p1"
+        bid={400}
+        limits={[t("a", S.LIMIT, 400), t("b", S.LIMIT, 450), t("c", S.IN, 900)]}
+      />,
+    );
+    rerender(
+      <BidLimitsStrip
+        playerId="p1"
+        bid={450}
+        limits={[t("a", S.OUT, 400), t("b", S.LIMIT, 450), t("c", S.IN, 900)]}
+      />,
+    );
+    act(() => vi.advanceTimersByTime(500));
+    rerender(
+      <BidLimitsStrip
+        playerId="p1"
+        bid={500}
+        limits={[t("a", S.OUT, 400), t("b", S.OUT, 450), t("c", S.IN, 900)]}
+      />,
+    );
+    const text = screen.getByRole("status").textContent;
+    expect(text).toContain("a can't go beyond ₹400");
+    expect(text).toContain("b can't go beyond ₹450");
+    // The timer restarts from the last drop-out
+    act(() => vi.advanceTimersByTime(2400));
+    expect(screen.getByRole("status")).toBeTruthy();
+    act(() => vi.advanceTimersByTime(200));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("names a team once if it drops, comes back on undo, and drops again", () => {
+    const { rerender } = render(
+      <BidLimitsStrip playerId="p1" bid={450} limits={[t("a", S.LIMIT, 450)]} />,
+    );
+    rerender(<BidLimitsStrip playerId="p1" bid={500} limits={[t("a", S.OUT, 450)]} />);
+    rerender(<BidLimitsStrip playerId="p1" bid={450} limits={[t("a", S.LIMIT, 450)]} />);
+    rerender(<BidLimitsStrip playerId="p1" bid={500} limits={[t("a", S.OUT, 450)]} />);
+    expect(screen.getByRole("status").textContent).toBe("a can't go beyond ₹450");
+  });
+
   it("stays quiet on the first render (projector opened mid-bid)", () => {
     render(<BidLimitsStrip playerId="p1" bid={900} limits={[t("Spurs", S.OUT)]} />);
     expect(screen.queryByRole("status")).toBeNull();

@@ -120,8 +120,11 @@ export const getTeamBidLimits = ({
     const maxBid = cappedByGroup ? capTop : budgetTop;
 
     let status;
-    if (bid > maxBid) status = BID_LIMIT_STATUS.OUT;
-    else if (cappedByGroup) status = BID_LIMIT_STATUS.IN;
+    if (cappedByGroup) {
+      // Only the budget can knock a capped team out. (The bid can't pass the
+      // cap from the Live page, but the cap could be lowered in Setup.)
+      status = bid > budgetTop ? BID_LIMIT_STATUS.OUT : BID_LIMIT_STATUS.IN;
+    } else if (bid > maxBid) status = BID_LIMIT_STATUS.OUT;
     else if (bid + inc > maxBid) status = BID_LIMIT_STATUS.LIMIT;
     else if (bid + 2 * inc > maxBid) status = BID_LIMIT_STATUS.LAST;
     else status = BID_LIMIT_STATUS.IN;
