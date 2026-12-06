@@ -1,6 +1,8 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { useRealtimeData } from "../../hooks/useRealtimeData";
+import { useAuctionConfig } from "../../hooks/useAuctionConfig";
+import { useSettledBid } from "../../hooks/useSettledBid";
 import {
   firebaseObjectToArray,
   createLookupMap,
@@ -9,14 +11,23 @@ import {
 } from "../../utils/dataTransformUtils";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
 import { PlayerStatsCard } from "../../components/PlayerStatsCard";
+import { BidLimitsStrip } from "../../components/BidLimitsStrip";
+import { getTeamBidLimits } from "../../utils/bidLimits";
+import { AUCTION_MODES } from "../../utils/auctionUtils";
 import confetti from "canvas-confetti";
 import pcLogo from "/images/PCL Logo.png";
+
+// Room the header and the "In the race" strip take above and below the
+// player view (matches pt-28/pb-32 and the short-screen .projector-fit-strip)
+const chromeHeight = (vh) => (vh <= 860 ? 192 : 240);
 
 export const ProjectorScreen = () => {
   const { auctionId } = useParams();
   const [soldPopup, setSoldPopup] = useState(null);
   const [showTeamBalances, setShowTeamBalances] = useState(false);
   const popupTimerRef = useRef(null);
+  const photoViewRef = useRef(null);
+  const bidPanelRef = useRef(null);
 
   // Real-time data
   const { data: playersData } = useRealtimeData(
@@ -78,6 +89,101 @@ export const ProjectorScreen = () => {
   const liveBid = Number(liveBidData ?? liveState?.bid ?? liveState?.currentBid ?? 0);
   const isPaused = liveState?.isPaused ?? false;
   const isComplete = liveState?.isComplete ?? false;
+
+  // "In the race" strip: how far each team can bid on the player on screen.
+  // The auctioneer can switch it off from the Live page (on by default).
+  // While it's on, the player view keeps room for it at the bottom even after
+  // the player is sold, so the layout doesn't jump.
+  const {
+    groupRules,
+    groupOrder,
+    totalPlayersPerTeam,
+  } = useAuctionConfig(auctionId, groupsList);
+  const settledBid = useSettledBid(
+    currentPlayer?.id ?? null,
+    liveBid,
+    Number(currentGroup?.base_price) || 0,
+  );
+  const bidLimitsEnabled = liveState?.showBidLimits !== false;
+  const showBidLimits =
+    bidLimitsEnabled &&
+    !showTeamBalances &&
+    !isComplete &&
+    Boolean(currentPlayer && currentGroup) &&
+    !currentPlayer?.soldTo &&
+    !currentPlayer?.unsold;
+
+  // On short screens, shrink the player view (photo, bid, stats) so the strip
+  // never covers it. Measured at full size each time, so there's no feedback
+  // loop; with the strip off the view is left exactly as it was.
+  useLayoutEffect(() => {
+    const els = [photoViewRef.current, bidPanelRef.current].filter(Boolean);
+    if (els.length === 0) return undefined;
+    const fit = () => {
+      els.forEach((el) => {
+        el.style.zoom = "";
+      });
+      if (!bidLimitsEnabled) return;
+      const fullHeight = Math.max(
+        ...els.map((el) => el.getBoundingClientRect().height),
+      );
+      const room = window.innerHeight - chromeHeight(window.innerHeight);
+      if (fullHeight <= room) return;
+      const zoom = Math.max(0.6, room / fullHeight);
+      els.forEach((el) => {
+        el.style.zoom = String(zoom);
+      });
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      els.forEach((el) => {
+        el.style.zoom = "";
+      });
+    };
+  }, [
+    bidLimitsEnabled,
+    showTeamBalances,
+    currentPlayer?.id,
+    currentGroup?.id,
+    currentPlayer?.stats,
+    currentPlayer?.soldTo,
+    currentPlayer?.unsold,
+  ]);
+  const bidLimits = useMemo(
+    () =>
+      showBidLimits
+        ? getTeamBidLimits({
+            teams: teamsList,
+            players: playersList,
+            groups: groupsList,
+            currentGroup,
+            currentBid: settledBid,
+            auctionMode:
+              auctionData?.auction_mode || AUCTION_MODES.OPEN_AFTER_APLUS,
+            groupRules,
+            groupOrder,
+            maxSquadSize:
+              Number(auctionData?.max_players_per_team) ||
+              totalPlayersPerTeam ||
+              9,
+          })
+        : [],
+    [
+      showBidLimits,
+      teamsList,
+      playersList,
+      groupsList,
+      currentGroup,
+      settledBid,
+      auctionData?.auction_mode,
+      auctionData?.max_players_per_team,
+      groupRules,
+      groupOrder,
+      totalPlayersPerTeam,
+    ],
+  );
 
   // Detect when a player gets sold → show popup + confetti
   useEffect(() => {
@@ -289,9 +395,11 @@ export const ProjectorScreen = () => {
         </div>
       ) : /* Main Content - Current Player */
       currentPlayer && currentGroup ? (
-        <div className="flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-16 w-full max-w-7xl px-6 pt-28 pb-8">
+        <div
+          className={`flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-16 w-full max-w-7xl px-6 pt-28 ${bidLimitsEnabled ? "pb-32 projector-fit-strip" : "pb-8"}`}
+        >
           {/* Player Photo - LARGE */}
-          <div className="relative flex-shrink-0">
+          <div className="relative flex-shrink-0" ref={photoViewRef}>
             <div className="w-[320px] h-[420px] sm:w-[400px] sm:h-[520px] lg:w-[480px] lg:h-[620px] rounded-2xl overflow-hidden shadow-2xl border-4 border-white/10 bg-gradient-to-br from-primary to-accent">
               {/* Initial as background fallback */}
               <div className="absolute inset-0 flex items-center justify-center">
@@ -333,7 +441,10 @@ export const ProjectorScreen = () => {
           </div>
 
           {/* Bid + Stats Panel */}
-          <div className="flex flex-col items-center lg:items-start text-center lg:text-left space-y-6 lg:space-y-8">
+          <div
+            className="flex flex-col items-center lg:items-start text-center lg:text-left space-y-6 lg:space-y-8"
+            ref={bidPanelRef}
+          >
             {/* Current Bid - HUGE */}
             <div>
               <p className="text-white/60 text-xl sm:text-2xl uppercase tracking-widest mb-2">
@@ -432,6 +543,14 @@ export const ProjectorScreen = () => {
             </>
           )}
         </div>
+      )}
+
+      {showBidLimits && bidLimits.length > 0 && (
+        <BidLimitsStrip
+          limits={bidLimits}
+          playerId={currentPlayer.id}
+          bid={settledBid}
+        />
       )}
 
       {/* SOLD / UNSOLD Popup Overlay */}

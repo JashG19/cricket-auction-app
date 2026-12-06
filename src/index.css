@@ -218,3 +218,21 @@ body {
     @apply transition-colors duration-200;
   }
 }
+
+/* Projector "In the race" strip on short screens (e.g. 1366x768, 1280x720):
+   tighter padding and a slimmer strip. The player view itself is scaled to
+   fit by ProjectorScreen. Screens taller than 860px are unchanged. */
+@media (max-height: 860px) {
+  .projector-fit-strip {
+    padding-top: 6.25rem;
+    padding-bottom: 5.75rem;
+  }
+  .bid-limits-strip .bid-limits-bar {
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
+  .bid-limits-strip .bid-limits-logo {
+    width: 2rem;
+    height: 2rem;
+  }
+}
