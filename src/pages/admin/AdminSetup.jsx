@@ -35,6 +35,8 @@ import {
   IoSave,
   IoDocumentText,
   IoDownload,
+  IoStopCircle,
+  IoRefresh,
 } from "react-icons/io5";
 
 export const AdminSetup = () => {
@@ -67,6 +69,9 @@ export const AdminSetup = () => {
   const [shareAuctionId, setShareAuctionId] = useState(null);
   // Auction being renamed: { id, name } where name is the text being edited
   const [renamingAuction, setRenamingAuction] = useState(null);
+  // End-early / resume confirmation: { id, name, mode: "end" | "resume" }
+  const [endingAuction, setEndingAuction] = useState(null);
+  const [endConfirmText, setEndConfirmText] = useState("");
   const [existingGroupForm, setExistingGroupForm] = useState({
     group_name: "",
     base_price: "",
@@ -406,9 +411,13 @@ export const AdminSetup = () => {
     const auctionObj = existingAuctions.find(
       (a) => String(a.id) === String(auctionId),
     );
-    if (auctionObj?.live_state && !auctionObj.live_state.isComplete) {
+    if (
+      auctionObj?.live_state &&
+      !auctionObj.live_state.isComplete &&
+      !auctionObj.ended_early_at
+    ) {
       showToast(
-        "Cannot delete — this auction is currently live. Complete or stop it first.",
+        "Cannot delete — this auction is currently live. Use End Auction first.",
         "error",
       );
       setDeleteConfirmId(null);
@@ -667,6 +676,41 @@ export const AdminSetup = () => {
     }
   };
 
+  const closeEndAuctionModal = () => {
+    setEndingAuction(null);
+    setEndConfirmText("");
+  };
+
+  // End a live auction early, or resume one that was ended early. Ending
+  // marks the auction itself (ended_early_at) so the Live page keeps
+  // treating it as complete, and flips live_state so viewers see it end.
+  const handleEndOrResumeAuction = async () => {
+    if (!endingAuction) return;
+    const { id, name, mode } = endingAuction;
+    if (mode === "end" && endConfirmText.trim() !== String(name).trim()) return;
+    try {
+      if (mode === "end") {
+        await updateAuction(id, {
+          ended_early_at: new Date().toISOString(),
+          "live_state/isComplete": true,
+          "live_state/isPaused": false,
+          "live_state/updatedAt": new Date().toISOString(),
+        });
+        showToast(`"${name}" has been ended`, "success");
+      } else {
+        await updateAuction(id, {
+          ended_early_at: null,
+          "live_state/isComplete": false,
+          "live_state/updatedAt": new Date().toISOString(),
+        });
+        showToast(`"${name}" is live again`, "success");
+      }
+      closeEndAuctionModal();
+    } catch (error) {
+      showToast("Error updating auction: " + error.message, "error");
+    }
+  };
+
   const handleToggleLiveVisibility = async (auctionId, isHidden) => {
     try {
       await updateAuction(auctionId, { hidden_from_live: !isHidden });
@@ -769,6 +813,18 @@ export const AdminSetup = () => {
                         >
                           {auction.status || "setup"}
                         </span>
+                        {auction.ended_early_at ? (
+                          <span className="text-xs px-2 py-1 rounded-full font-bold bg-red-100 text-red-700">
+                            Ended
+                          </span>
+                        ) : (
+                          auction.live_state &&
+                          !auction.live_state.isComplete && (
+                            <span className="text-xs px-2 py-1 rounded-full font-bold bg-success text-white">
+                              Live
+                            </span>
+                          )
+                        )}
                         {auction.hidden_from_live && (
                           <span className="text-xs px-2 py-1 rounded-full font-bold bg-gray-300 text-gray-800">
                             Hidden from Live
@@ -848,6 +904,38 @@ export const AdminSetup = () => {
                       >
                         <IoPlay size={16} /> Live Auction
                       </button>
+                      {auction.ended_early_at ? (
+                        <button
+                          onClick={() =>
+                            setEndingAuction({
+                              id: auction.id,
+                              name: auction.name || "",
+                              mode: "resume",
+                            })
+                          }
+                          className="btn btn-sm btn-secondary flex items-center gap-1"
+                          title="Undo End Auction and make it live again"
+                        >
+                          <IoRefresh size={16} /> Resume Auction
+                        </button>
+                      ) : (
+                        auction.live_state &&
+                        !auction.live_state.isComplete && (
+                          <button
+                            onClick={() =>
+                              setEndingAuction({
+                                id: auction.id,
+                                name: auction.name || "",
+                                mode: "end",
+                              })
+                            }
+                            className="btn btn-sm flex items-center gap-1 border border-danger text-danger bg-white hover:bg-red-50"
+                            title="End this auction now, even with players left"
+                          >
+                            <IoStopCircle size={16} /> End Auction
+                          </button>
+                        )
+                      )}
                       <button
                         onClick={() =>
                           handleToggleLiveVisibility(
@@ -2241,6 +2329,92 @@ export const AdminSetup = () => {
               </p>
             </div>
           )}
+        </Modal>
+
+        {/* End / Resume Auction Modal */}
+        <Modal
+          isOpen={!!endingAuction}
+          title={
+            endingAuction?.mode === "resume" ? "Resume Auction?" : "End Auction?"
+          }
+          onClose={closeEndAuctionModal}
+          onCancel={closeEndAuctionModal}
+          onConfirm={handleEndOrResumeAuction}
+          confirmText={
+            endingAuction?.mode === "resume" ? "Resume Auction" : "End Auction"
+          }
+          isDanger={endingAuction?.mode !== "resume"}
+          confirmDisabled={
+            endingAuction?.mode === "end" &&
+            endConfirmText.trim() !== String(endingAuction?.name || "").trim()
+          }
+        >
+          {endingAuction &&
+            (() => {
+              const auction = existingAuctions.find(
+                (a) => String(a.id) === String(endingAuction.id),
+              );
+              const players = Object.values(auction?.players || {});
+              const sold = players.filter((p) => p.soldTo).length;
+              const left = players.filter(
+                (p) => !p.soldTo && !p.unsold,
+              ).length;
+
+              if (endingAuction.mode === "resume") {
+                return (
+                  <p className="text-sm">
+                    <span className="font-bold">{endingAuction.name}</span>{" "}
+                    will be live again. Sold players and team budgets stay as
+                    they are, and the {left} player{left === 1 ? "" : "s"} not
+                    yet auctioned can be brought up again.
+                  </p>
+                );
+              }
+
+              return (
+                <div className="space-y-3 text-sm">
+                  <p>
+                    You are about to end{" "}
+                    <span className="font-bold">{endingAuction.name}</span>{" "}
+                    while it is still live.
+                  </p>
+                  <ul className="list-disc pl-5 space-y-1 text-textLight">
+                    <li>
+                      {sold} sold player{sold === 1 ? "" : "s"} and team
+                      budgets are kept.
+                    </li>
+                    <li>
+                      {left} player{left === 1 ? "" : "s"} not yet auctioned
+                      will stay unauctioned.
+                    </li>
+                    <li>
+                      Viewers, owners and the projector will see the auction as
+                      finished.
+                    </li>
+                    <li>You can resume it later, or delete it once ended.</li>
+                  </ul>
+                  <div>
+                    <label className="block font-semibold text-text mb-1">
+                      Type the auction name to confirm
+                    </label>
+                    <p className="text-xs text-textLight mb-2 select-all">
+                      {endingAuction.name}
+                    </p>
+                    <input
+                      type="text"
+                      autoFocus
+                      value={endConfirmText}
+                      onChange={(e) => setEndConfirmText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleEndOrResumeAuction();
+                      }}
+                      placeholder={endingAuction.name}
+                      className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:border-danger"
+                    />
+                  </div>
+                </div>
+              );
+            })()}
         </Modal>
 
         {/* QR Code Share Modal */}

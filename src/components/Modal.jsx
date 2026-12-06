@@ -11,6 +11,7 @@ export const Modal = ({
   confirmText = "Confirm",
   cancelText = "Cancel",
   isDanger = false,
+  confirmDisabled = false,
 }) => {
   // Escape key handler and body scroll lock
   useEffect(() => {
@@ -64,7 +65,8 @@ export const Modal = ({
             {onConfirm && (
               <button
                 onClick={onConfirm}
-                className={`px-4 py-2 rounded text-white transition ${isDanger ? "bg-danger hover:bg-red-700" : "bg-primary hover:bg-accent"}`}
+                disabled={confirmDisabled}
+                className={`px-4 py-2 rounded text-white transition disabled:opacity-40 disabled:cursor-not-allowed ${isDanger ? "bg-danger hover:bg-red-700 disabled:hover:bg-danger" : "bg-primary hover:bg-accent disabled:hover:bg-primary"}`}
               >
                 {confirmText}
               </button>

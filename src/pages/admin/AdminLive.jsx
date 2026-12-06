@@ -318,7 +318,11 @@ export const AdminLive = () => {
   const soldCount = sortedPlayers.filter((p) => p.soldTo).length;
   const unsoldCount = sortedPlayers.filter((p) => p.unsold).length;
   const remainingCount = sortedPlayers.length - soldCount - unsoldCount;
-  const isAuctionComplete = remainingCount === 0 && sortedPlayers.length > 0;
+  // An admin can end an auction early from the setup page; that counts as
+  // complete even with players left, so reopening Live doesn't revive it
+  const endedEarly = !!auctionData?.ended_early_at;
+  const isAuctionComplete =
+    sortedPlayers.length > 0 && (endedEarly || remainingCount === 0);
 
   // Check if Phase 1 (first group round) is complete
   const phase1Complete = useMemo(() => {
@@ -723,10 +727,12 @@ export const AdminLive = () => {
       <div className="min-h-screen bg-gradient-to-br from-primary to-darkBg flex items-center justify-center p-4">
         <div className="bg-white rounded-lg shadow-2xl p-6 sm:p-8 max-w-lg w-full text-center">
           <h1 className="text-2xl sm:text-3xl font-bold text-primary mb-2">
-            Auction Complete!
+            {endedEarly ? "Auction Ended" : "Auction Complete!"}
           </h1>
           <p className="text-textLight mb-6">
-            All {sortedPlayers.length} players have been processed.
+            {endedEarly
+              ? `This auction was ended early with ${remainingCount} player${remainingCount === 1 ? "" : "s"} not yet auctioned. You can resume it from the Admin Panel.`
+              : `All ${sortedPlayers.length} players have been processed.`}
           </p>
 
           <div className="flex justify-center gap-8 mb-6">
