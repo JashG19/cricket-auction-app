@@ -219,20 +219,249 @@ body {
   }
 }
 
-/* Projector "In the race" strip on short screens (e.g. 1366x768, 1280x720):
-   tighter padding and a slimmer strip. The player view itself is scaled to
-   fit by ProjectorScreen. Screens taller than 860px are unchanged. */
-@media (max-height: 860px) {
-  .projector-fit-strip {
-    padding-top: 6.25rem;
-    padding-bottom: 5.75rem;
+/* Projector "who can still bid" bar, built for a big LED wall.
+   Everything is sized from the screen (vmin) so it scales to whatever
+   resolution the LED controller sends, square or wide. */
+:root {
+  --bid-strip-h: clamp(96px, 15vmin, 200px);
+}
+
+.projector-fit-strip {
+  padding-bottom: calc(var(--bid-strip-h) + 1.5vmin);
+}
+
+.bid-limits-bar {
+  height: var(--bid-strip-h);
+  display: flex;
+  align-items: center;
+  gap: 1.5vmin;
+  padding: 1vmin 1.5vmin;
+  background: linear-gradient(90deg, rgba(10, 22, 40, 0.97), rgba(26, 58, 82, 0.97));
+  border-top: max(3px, 0.4vmin) solid rgba(255, 193, 7, 0.7);
+}
+
+.bid-counter {
+  flex-shrink: 0;
+  width: 11vmin;
+  text-align: center;
+  line-height: 1;
+}
+.bid-counter-number {
+  font-size: 8vmin;
+  font-weight: 900;
+  color: #ffc107;
+}
+.bid-counter-label {
+  margin-top: 0.6vmin;
+  font-size: 1.6vmin;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.bid-tiles {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1vmin;
+  align-items: center;
+}
+.bid-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  transition: opacity 0.4s, filter 0.4s;
+}
+.bid-tile-logo-wrap {
+  position: relative;
+  width: min(100%, 9.5vmin);
+  aspect-ratio: 1;
+}
+.bid-logo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 1.2vmin;
+  background: #fff;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bid-logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 6%;
+  background: #fff;
+}
+.bid-logo-initial {
+  font-size: 4vmin;
+  font-weight: 900;
+  color: rgba(26, 58, 82, 0.6);
+}
+.bid-tile-tag {
+  margin-top: 0.7vmin;
+  width: 100%;
+  text-align: center;
+  font-size: 1.6vmin;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: transparent;
+}
+
+/* Last bid: thick amber ring */
+.bid-tile-last .bid-logo {
+  box-shadow: 0 0 0 0.6vmin #ffc107, 0 0 2.4vmin 0.4vmin rgba(255, 193, 7, 0.65);
+}
+.bid-tile-last .bid-tile-tag {
+  color: #ffc107;
+}
+
+/* At their max: ring flashes */
+.bid-tile-limit .bid-logo {
+  animation: bid-limit-flash 0.9s ease-in-out infinite;
+}
+.bid-tile-limit .bid-tile-tag {
+  color: #ff9f1c;
+  animation: bid-limit-text 0.9s ease-in-out infinite;
+}
+@keyframes bid-limit-flash {
+  0%, 100% {
+    box-shadow: 0 0 0 0.7vmin #ff9f1c, 0 0 3vmin 0.8vmin rgba(255, 159, 28, 0.8);
   }
-  .bid-limits-strip .bid-limits-bar {
-    padding-top: 0.375rem;
-    padding-bottom: 0.375rem;
-  }
-  .bid-limits-strip .bid-limits-logo {
-    width: 2rem;
-    height: 2rem;
+  50% {
+    box-shadow: 0 0 0 0.7vmin rgba(255, 159, 28, 0.15), 0 0 0 0 rgba(255, 159, 28, 0);
   }
 }
+@keyframes bid-limit-text {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Out: greyed with a red cross */
+.bid-tile-out .bid-logo {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+.bid-tile-cross {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  fill: none;
+  stroke: #ef4444;
+  stroke-width: 11;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 0.4vmin rgba(0, 0, 0, 0.8));
+}
+.bid-tile-out .bid-tile-tag {
+  color: #f87171;
+}
+
+/* Squad or group full: faded, not part of this player */
+.bid-tile-full .bid-logo {
+  filter: grayscale(1);
+  opacity: 0.2;
+}
+.bid-tile-full .bid-tile-tag {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* Drop-out banner: the one place with big words and amounts */
+.bid-out-banner {
+  margin: 0 1.5vmin 1.5vmin;
+  padding: 1.8vmin 3vmin;
+  border-radius: 2vmin;
+  background: rgba(220, 38, 38, 0.97);
+  border: max(3px, 0.4vmin) solid rgba(254, 202, 202, 0.8);
+  box-shadow: 0 2vmin 6vmin rgba(0, 0, 0, 0.6);
+  color: #fff;
+}
+.bid-out-single {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3vmin;
+}
+.bid-out-logo {
+  flex-shrink: 0;
+  width: 14vmin;
+  height: 14vmin;
+}
+.bid-out-name {
+  font-size: 6.5vmin;
+  font-weight: 900;
+  line-height: 1.05;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.bid-out-detail {
+  margin-top: 0.6vmin;
+  font-size: 4.8vmin;
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.bid-out-word {
+  background: #fff;
+  color: #dc2626;
+  padding: 0 1.2vmin;
+  border-radius: 1vmin;
+}
+.bid-out-banner.is-many {
+  padding: 1.4vmin 2vmin;
+}
+.bid-out-heading {
+  text-align: center;
+  font-size: 4vmin;
+  font-weight: 900;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.bid-out-grid {
+  margin-top: 1vmin;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1vmin 1.5vmin;
+}
+.bid-out-item {
+  width: 15vmin;
+  text-align: center;
+}
+.bid-out-logo-sm {
+  width: 8vmin;
+  height: 8vmin;
+  margin: 0 auto;
+}
+.bid-out-item-name {
+  margin-top: 0.5vmin;
+  font-size: 1.8vmin;
+  font-weight: 900;
+  line-height: 1.1;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.bid-out-item-max {
+  font-size: 2.4vmin;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bid-tile-limit .bid-logo,
+  .bid-tile-limit .bid-tile-tag {
+    animation: none;
+    box-shadow: 0 0 0 0.7vmin #ff9f1c;
+  }
+}
+

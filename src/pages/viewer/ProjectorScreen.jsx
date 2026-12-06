@@ -17,17 +17,13 @@ import { AUCTION_MODES } from "../../utils/auctionUtils";
 import confetti from "canvas-confetti";
 import pcLogo from "/images/PCL Logo.png";
 
-// Room the header and the "In the race" strip take above and below the
-// player view (matches pt-28/pb-32 and the short-screen .projector-fit-strip)
-const chromeHeight = (vh) => (vh <= 860 ? 192 : 240);
-
 export const ProjectorScreen = () => {
   const { auctionId } = useParams();
   const [soldPopup, setSoldPopup] = useState(null);
   const [showTeamBalances, setShowTeamBalances] = useState(false);
   const popupTimerRef = useRef(null);
-  const photoViewRef = useRef(null);
-  const bidPanelRef = useRef(null);
+  const fitBoxRef = useRef(null);
+  const playerViewRef = useRef(null);
 
   // Real-time data
   const { data: playersData } = useRealtimeData(
@@ -113,26 +109,25 @@ export const ProjectorScreen = () => {
     !currentPlayer?.soldTo &&
     !currentPlayer?.unsold;
 
-  // On short screens, shrink the player view (photo, bid, stats) so the strip
-  // never covers it. Measured at full size each time, so there's no feedback
-  // loop; with the strip off the view is left exactly as it was.
+  // Scale the player view (photo, bid, stats) down when it doesn't fit the
+  // room left between the header and the bottom bar, in width or height.
+  // Needed on small or square screens such as an LED wall. Measured at full
+  // size each time, so there's no feedback loop; on big screens it stays 1.
   useLayoutEffect(() => {
-    const els = [photoViewRef.current, bidPanelRef.current].filter(Boolean);
-    if (els.length === 0) return undefined;
+    const box = fitBoxRef.current;
+    const view = playerViewRef.current;
+    if (!box || !view) return undefined;
     const fit = () => {
-      els.forEach((el) => {
-        el.style.zoom = "";
-      });
-      if (!bidLimitsEnabled) return;
-      const fullHeight = Math.max(
-        ...els.map((el) => el.getBoundingClientRect().height),
-      );
-      const room = window.innerHeight - chromeHeight(window.innerHeight);
-      if (fullHeight <= room) return;
-      const zoom = Math.max(0.6, room / fullHeight);
-      els.forEach((el) => {
-        el.style.zoom = String(zoom);
-      });
+      view.style.zoom = "";
+      const cs = getComputedStyle(box);
+      const px = (v) => parseFloat(v) || 0;
+      const roomH =
+        window.innerHeight - px(cs.paddingTop) - px(cs.paddingBottom);
+      const roomW = box.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight);
+      const { width, height } = view.getBoundingClientRect();
+      if (!width || !height) return;
+      const zoom = Math.min(1, roomH / height, roomW / width);
+      if (zoom < 1) view.style.zoom = String(Math.max(0.5, zoom));
     };
     fit();
     window.addEventListener("resize", fit);
@@ -142,9 +137,7 @@ export const ProjectorScreen = () => {
     return () => {
       active = false;
       window.removeEventListener("resize", fit);
-      els.forEach((el) => {
-        el.style.zoom = "";
-      });
+      view.style.zoom = "";
     };
   }, [
     bidLimitsEnabled,
@@ -400,10 +393,15 @@ export const ProjectorScreen = () => {
       ) : /* Main Content - Current Player */
       currentPlayer && currentGroup ? (
         <div
-          className={`flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-16 w-full max-w-7xl px-6 pt-28 ${bidLimitsEnabled ? "pb-32 projector-fit-strip" : "pb-8"}`}
+          ref={fitBoxRef}
+          className={`w-full flex justify-center px-6 pt-28 ${bidLimitsEnabled ? "projector-fit-strip" : "pb-8"}`}
+        >
+        <div
+          ref={playerViewRef}
+          className="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-10 lg:gap-16 w-max max-w-none"
         >
           {/* Player Photo - LARGE */}
-          <div className="relative flex-shrink-0" ref={photoViewRef}>
+          <div className="relative flex-shrink-0">
             <div className="w-[320px] h-[420px] sm:w-[400px] sm:h-[520px] lg:w-[480px] lg:h-[620px] rounded-2xl overflow-hidden shadow-2xl border-4 border-white/10 bg-gradient-to-br from-primary to-accent">
               {/* Initial as background fallback */}
               <div className="absolute inset-0 flex items-center justify-center">
@@ -445,10 +443,7 @@ export const ProjectorScreen = () => {
           </div>
 
           {/* Bid + Stats Panel */}
-          <div
-            className="flex flex-col items-center lg:items-start text-center lg:text-left space-y-6 lg:space-y-8"
-            ref={bidPanelRef}
-          >
+          <div className="flex flex-col items-center md:items-start text-center md:text-left space-y-6 lg:space-y-8">
             {/* Current Bid - HUGE */}
             <div>
               <p className="text-white/60 text-xl sm:text-2xl uppercase tracking-widest mb-2">
@@ -511,6 +506,7 @@ export const ProjectorScreen = () => {
               />
             )}
           </div>
+        </div>
         </div>
       ) : (
         /* No player / Waiting / Complete */
