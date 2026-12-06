@@ -277,7 +277,7 @@ export const useAuction = () => {
   }, []);
 
   // Duplicate an existing auction — copies settings, teams, groups, players,
-  // and config as-is. Group IDs in players are remapped to new group IDs.
+  // and config. Group, team and player IDs are remapped to the new IDs.
   // live_state is excluded. Name is prefixed with "Copy of ".
   const duplicateAuction = useCallback(async (auctionId) => {
     try {
@@ -311,21 +311,38 @@ export const useAuction = () => {
         }
       }
 
-      // Copy teams
-      if (teams) {
-        for (const teamData of Object.values(teams)) {
-          await set(push(ref(db, `auctions/${newId}/teams`)), teamData);
-        }
+      // Teams and players get new IDs, and they point at each other
+      // (player.soldTo → team, team.squad → players), so reserve every new
+      // ID first and remap both sides. Copying them as-is left sold players
+      // pointing at the original auction's teams.
+      const teamRefs = {};
+      for (const oldId of Object.keys(teams || {})) {
+        teamRefs[oldId] = push(ref(db, `auctions/${newId}/teams`));
+      }
+      const playerRefs = {};
+      for (const oldId of Object.keys(players || {})) {
+        playerRefs[oldId] = push(ref(db, `auctions/${newId}/players`));
+      }
+      const newTeamId = (id) => teamRefs[id]?.key ?? id;
+      const newPlayerId = (id) => playerRefs[id]?.key ?? id;
+
+      for (const [oldId, teamData] of Object.entries(teams || {})) {
+        const squad = Array.isArray(teamData.squad)
+          ? teamData.squad
+          : Object.values(teamData.squad || {});
+        await set(teamRefs[oldId], {
+          ...teamData,
+          squad: squad.map(newPlayerId),
+        });
       }
 
-      // Copy players — remap group_id to new group ID
-      if (players) {
-        for (const playerData of Object.values(players)) {
-          await set(push(ref(db, `auctions/${newId}/players`)), {
-            ...playerData,
-            group_id: groupIdMap[playerData.group_id] ?? playerData.group_id,
-          });
-        }
+      // Copy players — remap group_id and soldTo to the new IDs
+      for (const [oldId, playerData] of Object.entries(players || {})) {
+        await set(playerRefs[oldId], {
+          ...playerData,
+          group_id: groupIdMap[playerData.group_id] ?? playerData.group_id,
+          soldTo: playerData.soldTo ? newTeamId(playerData.soldTo) : null,
+        });
       }
 
       // Copy config as-is

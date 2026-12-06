@@ -434,8 +434,14 @@ export const AdminPlayers = () => {
   // Open edit sale modal
   const openSaleModal = (player) => {
     setSalePlayer(player);
+    // A sale can point at a team that isn't in this auction (e.g. copied
+    // from another auction). The dropdown can't show it, so start from "Not
+    // Sold" — otherwise Save would silently re-sell to the missing team.
+    const teamExists = teamsList.some(
+      (t) => String(t.id) === String(player.soldTo),
+    );
     setSaleForm({
-      soldTo: player.soldTo || "",
+      soldTo: teamExists ? player.soldTo : "",
       soldPrice: player.soldPrice || "",
     });
     setShowSaleModal(true);
@@ -1610,11 +1616,9 @@ Jasprit Bumrah,30,${exampleGroup},jasprit_bumrah.jpg
                     <span>
                       {" "}
                       | Currently:{" "}
-                      {
-                        teamsList.find(
-                          (t) => String(t.id) === String(salePlayer.soldTo),
-                        )?.team_name
-                      }{" "}
+                      {teamsList.find(
+                        (t) => String(t.id) === String(salePlayer.soldTo),
+                      )?.team_name || "a team not in this auction"}{" "}
                       at ₹{(salePlayer.soldPrice || 0).toLocaleString()}
                     </span>
                   )}
