@@ -40,7 +40,7 @@ import {
   IoTv,
   IoFlash,
 } from "react-icons/io5";
-import { ref, update } from "firebase/database";
+import { ref, update, runTransaction } from "firebase/database";
 import { db } from "../../utils/firebaseConfig";
 import { useSound } from "../../hooks/useSound";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
@@ -422,6 +422,8 @@ export const AdminLive = () => {
   // following both update it, so a followed player is never published back
   // and a published player is never followed back (no ping-pong).
   const syncedPlayerIdRef = useRef(null);
+  // True while a sale is being saved, so a second click can't sell twice
+  const sellingRef = useRef(false);
 
   // This page changed the player (search, sold, unsold, next): publish it
   useEffect(() => {
@@ -601,18 +603,16 @@ export const AdminLive = () => {
 
   // Sold to team
   const handleSoldToTeam = async (teamId) => {
+    // A quick double-click (or a lagging second tap) used to run this twice,
+    // adding the player to the squad twice and charging the team twice
+    if (sellingRef.current) return;
+    if (currentPlayer?.soldTo) {
+      showToast(`${currentPlayer.player_name} is already sold`, "info");
+      setShowWinnerModal(false);
+      return;
+    }
+    sellingRef.current = true;
     try {
-      const playerRef = ref(
-        db,
-        `auctions/${auctionId}/players/${currentPlayer.id}`,
-      );
-      await update(playerRef, {
-        soldTo: teamId,
-        soldPrice: currentBid,
-        unsold: null, // Clear unsold flag when sold
-      });
-
-      const teamRef = ref(db, `auctions/${auctionId}/teams/${teamId}`);
       const selectedTeam = teamsList.find(
         (t) => String(t.id) === String(teamId),
       );
@@ -620,10 +620,29 @@ export const AdminLive = () => {
         throw new Error(`Team with ID ${teamId} not found`);
       }
 
-      await update(teamRef, {
-        squad: [...(selectedTeam.squad || []), currentPlayer.id],
-        budget_remaining:
-          Number(selectedTeam.budget_remaining || 0) - Number(currentBid),
+      const playerId = currentPlayer.id;
+      const price = Number(currentBid);
+      const playerRef = ref(db, `auctions/${auctionId}/players/${playerId}`);
+      await update(playerRef, {
+        soldTo: teamId,
+        soldPrice: price,
+        unsold: null, // Clear unsold flag when sold
+      });
+
+      // Add to the squad and charge the team in one transaction against the
+      // latest data, and never add (or charge for) the same player twice
+      const teamRef = ref(db, `auctions/${auctionId}/teams/${teamId}`);
+      await runTransaction(teamRef, (team) => {
+        if (!team) return team;
+        const squad = Array.isArray(team.squad)
+          ? team.squad
+          : Object.values(team.squad || {});
+        if (squad.some((id) => String(id) === String(playerId))) return;
+        return {
+          ...team,
+          squad: [...squad, playerId],
+          budget_remaining: Number(team.budget_remaining || 0) - price,
+        };
       });
 
       showToast(
@@ -649,6 +668,8 @@ export const AdminLive = () => {
 
     } catch (error) {
       showToast("Error updating auction: " + error.message, "error");
+    } finally {
+      sellingRef.current = false;
     }
   };
 
