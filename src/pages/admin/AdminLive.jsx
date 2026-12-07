@@ -39,6 +39,8 @@ import {
   IoVolumeMute,
   IoTv,
   IoFlash,
+  IoEye,
+  IoEyeOff,
 } from "react-icons/io5";
 import { ref, update, runTransaction } from "firebase/database";
 import { db } from "../../utils/firebaseConfig";
@@ -489,6 +491,25 @@ export const AdminLive = () => {
       play("complete");
     }
   }, [isAuctionComplete, play]);
+
+  // Projector "In the race" strip (team bid limits). On unless switched off.
+  const projectorBidLimitsOn =
+    auctionData?.live_state?.showBidLimits !== false;
+  const toggleProjectorBidLimits = async () => {
+    try {
+      await update(ref(db, `auctions/${auctionId}/live_state`), {
+        showBidLimits: !projectorBidLimitsOn,
+      });
+      showToast(
+        projectorBidLimitsOn
+          ? "Bid limits hidden on projector"
+          : "Bid limits shown on projector",
+        "info",
+      );
+    } catch (error) {
+      showToast("Error: " + error.message, "error");
+    }
+  };
 
   // Handle increment
   const handleIncrement = async () => {
@@ -1041,6 +1062,23 @@ export const AdminLive = () => {
               >
                 <IoTv size={14} />
                 <span className="hidden sm:inline text-xs">Projector</span>
+              </button>
+              <button
+                onClick={toggleProjectorBidLimits}
+                className={`btn btn-sm p-1.5 sm:px-2 sm:py-1.5 flex items-center gap-1 ${projectorBidLimitsOn ? "btn-secondary" : "bg-gray-500 text-white"}`}
+                title={
+                  projectorBidLimitsOn
+                    ? "Team bid limits are showing on the projector. Click to hide."
+                    : "Team bid limits are hidden on the projector. Click to show."
+                }
+                aria-pressed={projectorBidLimitsOn}
+              >
+                {projectorBidLimitsOn ? (
+                  <IoEye size={14} />
+                ) : (
+                  <IoEyeOff size={14} />
+                )}
+                <span className="hidden sm:inline text-xs">Limits</span>
               </button>
               <button
                 onClick={() => navigate(ROUTES.ADMIN_PLAYERS(auctionId))}
