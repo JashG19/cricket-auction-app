@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import { createTeamSheetsPdf } from "./teamSheetsPdf";
 
 let xlsxModulePromise = null;
 let pdfModulesPromise = null;
@@ -373,6 +374,33 @@ export const exportToPDF = async (
     doc.save(filename);
   } catch (error) {
     console.error("Error exporting to PDF:", error);
+    throw error;
+  }
+};
+
+/**
+ * Export every team's squad (name, group, price) as a PDF to share with the
+ * teams: six team tables to a page.
+ */
+export const exportTeamSheetsPDF = async (
+  auctionData,
+  teams,
+  players,
+  groups,
+  filename = "team_squads.pdf",
+) => {
+  try {
+    const { jsPDF } = await loadPdfModules();
+    const doc = await createTeamSheetsPdf({
+      jsPDF,
+      auctionData,
+      teams,
+      players,
+      groups,
+    });
+    doc.save(filename);
+  } catch (error) {
+    console.error("Error exporting team squads PDF:", error);
     throw error;
   }
 };

@@ -8,6 +8,7 @@ import {
   exportToCSV,
   exportToExcel,
   exportToPDF,
+  exportTeamSheetsPDF,
   warmExportDeps,
 } from "../../utils/exportUtils";
 import {
@@ -15,7 +16,12 @@ import {
   createLookupMap,
   calculateSpentBudget,
 } from "../../utils/dataTransformUtils";
-import { IoDownload, IoArrowBack, IoDocument } from "react-icons/io5";
+import {
+  IoDownload,
+  IoArrowBack,
+  IoDocument,
+  IoPeople,
+} from "react-icons/io5";
 
 export const AdminResults = () => {
   const { auctionId } = useParams();
@@ -122,6 +128,24 @@ export const AdminResults = () => {
     }
   };
 
+  const handleExportTeamSheets = async () => {
+    setExportingType("teams");
+    try {
+      await exportTeamSheetsPDF(
+        auctionData,
+        teamsList,
+        playersList,
+        groupsList,
+        `${auctionData?.name || "auction"}_team_squads.pdf`,
+      );
+      showToast("Team squads PDF downloaded!", "success");
+    } catch (error) {
+      showToast(`Error exporting team squads: ${error.message}`, "error");
+    } finally {
+      setExportingType(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-lightBg transition-colors duration-300">
       {/* Header */}
@@ -199,7 +223,7 @@ export const AdminResults = () => {
             <h2 className="text-xl sm:text-2xl font-bold text-primary mb-4 sm:mb-6">
               Export Results
             </h2>
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <button
                 onClick={handleExportCSV}
                 disabled={exportingType !== null}
@@ -231,6 +255,20 @@ export const AdminResults = () => {
               >
                 <IoDocument size={20} />
                 {exportingType === "pdf" ? "Loading PDF tools..." : "Export as PDF"}
+              </button>
+              <button
+                onClick={handleExportTeamSheets}
+                onMouseEnter={() => {
+                  void warmExportDeps("pdf");
+                }}
+                disabled={exportingType !== null}
+                title="Every team's squad with group and price, to share with the teams"
+                className="btn btn-success flex-1 flex items-center justify-center gap-2 btn-lg"
+              >
+                <IoPeople size={20} />
+                {exportingType === "teams"
+                  ? "Building PDF..."
+                  : "Team Squads PDF"}
               </button>
             </div>
           </div>
