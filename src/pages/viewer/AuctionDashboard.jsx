@@ -4,7 +4,11 @@ import { useRealtimeData } from "../../hooks/useRealtimeData";
 import { useAuctionConfig } from "../../hooks/useAuctionConfig";
 import { useSettledBid } from "../../hooks/useSettledBid";
 import { firebaseObjectToArray } from "../../utils/dataTransformUtils";
-import { getTeamBidLimits, BID_LIMIT_STATUS, isActiveBidLimitStatus } from "../../utils/bidLimits";
+import {
+  getTeamBidLimits,
+  BID_LIMIT_STATUS,
+  isActiveBidLimitStatus,
+} from "../../utils/bidLimits";
 import { AUCTION_MODES } from "../../utils/auctionUtils";
 import { ROUTES } from "../../constants/routes";
 import { ViewerShell } from "../../components/viewer/ViewerShell";
@@ -59,7 +63,10 @@ const CardHead = ({ title, link, to }) => (
   <div className="flex items-center justify-between pb-1.5">
     <span className="bbv-label">{title}</span>
     {link && (
-      <Link to={to} className="text-[13px] font-bold text-bb-gold no-underline hover:underline">
+      <Link
+        to={to}
+        className="text-[13px] font-bold text-bb-gold no-underline hover:underline"
+      >
         {link}
       </Link>
     )}
@@ -67,7 +74,9 @@ const CardHead = ({ title, link, to }) => (
 );
 
 const StatBox = ({ value, label, last }) => (
-  <span className={`flex flex-col gap-0.5 ${last ? "" : "mr-[22px] border-r border-bb-line pr-[22px]"}`}>
+  <span
+    className={`flex flex-col gap-0.5 ${last ? "" : "mr-[22px] border-r border-bb-line pr-[22px]"}`}
+  >
     <span className="bbv-num text-xl">{value}</span>
     <span className="text-xs text-bb-muted">{label}</span>
   </span>
@@ -84,13 +93,25 @@ export const AuctionDashboard = () => {
   const { data: groupsData } = useRealtimeData(`${base}/groups`);
   const { data: liveState } = useRealtimeData(`${base}/live_state`);
 
-  const players = useMemo(() => firebaseObjectToArray(playersData), [playersData]);
+  const players = useMemo(
+    () => firebaseObjectToArray(playersData),
+    [playersData],
+  );
   const teams = useMemo(() => firebaseObjectToArray(teamsData), [teamsData]);
   const groups = useMemo(() => firebaseObjectToArray(groupsData), [groupsData]);
-  const teamsById = useMemo(() => new Map(teams.map((t) => [String(t.id), t])), [teams]);
-  const groupsById = useMemo(() => new Map(groups.map((g) => [String(g.id), g])), [groups]);
+  const teamsById = useMemo(
+    () => new Map(teams.map((t) => [String(t.id), t])),
+    [teams],
+  );
+  const groupsById = useMemo(
+    () => new Map(groups.map((g) => [String(g.id), g])),
+    [groups],
+  );
 
-  const { groupRules, groupOrder, totalPlayersPerTeam } = useAuctionConfig(auctionId, groups);
+  const { groupRules, groupOrder, totalPlayersPerTeam } = useAuctionConfig(
+    auctionId,
+    groups,
+  );
 
   const currentId = liveState?.currentPlayerId;
   const player = useMemo(
@@ -102,7 +123,11 @@ export const AuctionDashboard = () => {
   );
   const group = player ? groupsById.get(String(player.group_id)) : null;
   const liveBid = Number(liveState?.bid ?? liveState?.currentBid ?? 0);
-  const settledBid = useSettledBid(player?.id ?? null, liveBid, Number(group?.base_price) || 0);
+  const settledBid = useSettledBid(
+    player?.id ?? null,
+    liveBid,
+    Number(group?.base_price) || 0,
+  );
   const isComplete = Boolean(liveState?.isComplete);
   const isPaused = Boolean(liveState?.isPaused);
   const onBlock = player && !player.soldTo && !player.unsold && !isComplete;
@@ -123,12 +148,28 @@ export const AuctionDashboard = () => {
             maxSquadSize: squadSize,
           })
         : [],
-    [onBlock, group, liveState?.showBidLimits, teams, players, groups, settledBid, auctionMode, groupRules, groupOrder, squadSize],
+    [
+      onBlock,
+      group,
+      liveState?.showBidLimits,
+      teams,
+      players,
+      groups,
+      settledBid,
+      auctionMode,
+      groupRules,
+      groupOrder,
+      squadSize,
+    ],
   );
 
-  const sales = useMemo(() => recentSales(players), [players]);
+  const sales = useMemo(() => recentSales(players, 40), [players]);
   const purses = useMemo(
-    () => [...teams].sort((a, b) => Number(b.budget_remaining || 0) - Number(a.budget_remaining || 0)),
+    () =>
+      [...teams].sort(
+        (a, b) =>
+          Number(b.budget_remaining || 0) - Number(a.budget_remaining || 0),
+      ),
     [teams],
   );
   const now = Date.now();
@@ -137,8 +178,13 @@ export const AuctionDashboard = () => {
     return (
       <div className="bbv flex flex-col items-center justify-center gap-4 p-8 text-center">
         <h1 className="text-2xl font-extrabold">Auction not found</h1>
-        <p className="text-bb-muted">This auction does not exist or may have been deleted.</p>
-        <Link to={ROUTES.HOME} className="bbv-btn-gold rounded-2xl px-6 py-3 no-underline">
+        <p className="text-bb-muted">
+          This auction does not exist or may have been deleted.
+        </p>
+        <Link
+          to={ROUTES.HOME}
+          className="bbv-btn-gold rounded-2xl px-6 py-3 no-underline"
+        >
           Back to home
         </Link>
       </div>
@@ -150,9 +196,18 @@ export const AuctionDashboard = () => {
     ["Matches", stats.batting?.matches],
     ["Runs", stats.batting?.runs],
     ["Wickets", stats.bowling?.wickets],
-    ["Strike rate", stats.batting?.strikeRate != null ? Math.round(stats.batting.strikeRate) : null],
+    [
+      "Strike rate",
+      stats.batting?.strikeRate != null
+        ? Math.round(stats.batting.strikeRate)
+        : null,
+    ],
   ].filter(([, v]) => v !== null && v !== undefined && v !== "");
-  const facts = [stats.profile?.playingRole, stats.profile?.battingStyle, player?.age ? `Age ${player.age}` : null]
+  const facts = [
+    stats.profile?.playingRole,
+    stats.profile?.battingStyle,
+    player?.age ? `Age ${player.age}` : null,
+  ]
     .filter(Boolean)
     .join(" · ");
   const soldTeam = player?.soldTo ? teamsById.get(String(player.soldTo)) : null;
@@ -166,15 +221,26 @@ export const AuctionDashboard = () => {
         >
           {player ? (
             <div className="flex gap-7">
-              <PlayerPhoto player={player} width={220} height={270} radius={22} />
+              <PlayerPhoto
+                player={player}
+                width={220}
+                height={270}
+                radius={22}
+              />
               <div className="flex min-w-0 flex-grow flex-col gap-3">
                 <div className="flex items-center gap-3">
                   {onBlock && <LivePill label={isPaused ? "PAUSED" : "LIVE"} />}
                   <span className="bbv-label !text-bb-gold">
-                    {player.soldTo ? "Sold" : player.unsold ? "Not sold" : "On the block"}
+                    {player.soldTo
+                      ? "Sold"
+                      : player.unsold
+                        ? "Not sold"
+                        : "On the block"}
                   </span>
                 </div>
-                <h1 className="text-[42px] font-extrabold leading-tight tracking-[-0.03em]">{player.player_name}</h1>
+                <h1 className="text-[42px] font-extrabold leading-tight tracking-[-0.03em]">
+                  {player.player_name}
+                </h1>
                 <div className="flex flex-wrap items-center gap-2.5 text-[15px] text-bb-muted">
                   {group?.group_name && (
                     <span className="rounded-lg bg-bb-surf2 px-2.5 py-1 text-sm font-bold text-bb-txt">
@@ -186,7 +252,12 @@ export const AuctionDashboard = () => {
                 {statItems.length > 0 && (
                   <div className="flex flex-wrap">
                     {statItems.map(([k, v], i) => (
-                      <StatBox key={k} value={v} label={k} last={i === statItems.length - 1} />
+                      <StatBox
+                        key={k}
+                        value={v}
+                        label={k}
+                        last={i === statItems.length - 1}
+                      />
                     ))}
                   </div>
                 )}
@@ -201,7 +272,9 @@ export const AuctionDashboard = () => {
                     <span className="flex flex-col gap-0.5 pb-2 text-sm text-bb-muted">
                       <span>
                         Base {rupees(group?.base_price)}
-                        {Number(group?.max_bid_cap) > 0 ? ` · Max ${rupees(group.max_bid_cap)}` : ""}
+                        {Number(group?.max_bid_cap) > 0
+                          ? ` · Max ${rupees(group.max_bid_cap)}`
+                          : ""}
                       </span>
                     </span>
                   </div>
@@ -209,7 +282,9 @@ export const AuctionDashboard = () => {
                   <div className="mt-1 flex items-center gap-4">
                     <TeamBadge team={soldTeam} size={48} />
                     <span className="flex flex-col">
-                      <span className="bbv-label">Sold to {soldTeam?.team_name || "a team"} for</span>
+                      <span className="bbv-label">
+                        Sold to {soldTeam?.team_name || "a team"} for
+                      </span>
                       <span className="bbv-num bbv-goldtxt text-5xl leading-none tracking-tight">
                         {rupees(player.soldPrice)}
                       </span>
@@ -225,7 +300,9 @@ export const AuctionDashboard = () => {
           ) : (
             <div className="flex flex-col items-center gap-2 py-20 text-center">
               <h1 className="text-3xl font-extrabold">
-                {isComplete ? "This auction is finished" : "Waiting for the next player"}
+                {isComplete
+                  ? "This auction is finished"
+                  : "Waiting for the next player"}
               </h1>
               <p className="text-bb-muted">
                 {isComplete
@@ -254,10 +331,17 @@ export const AuctionDashboard = () => {
                       key={l.teamId}
                       className={`flex items-center gap-2.5 rounded-[14px] bg-bb-surf2/70 px-3 py-2.5 ${active ? "" : "opacity-55"}`}
                     >
-                      <TeamBadge team={teamsById.get(String(l.teamId))} size={32} />
+                      <TeamBadge
+                        team={teamsById.get(String(l.teamId))}
+                        size={32}
+                      />
                       <span className="flex min-w-0 flex-col">
-                        <span className="truncate text-sm font-bold">{l.teamName}</span>
-                        <span className="truncate text-[13px] text-bb-muted">{limitText(l)}</span>
+                        <span className="truncate text-sm font-bold">
+                          {l.teamName}
+                        </span>
+                        <span className="truncate text-[13px] text-bb-muted">
+                          {limitText(l)}
+                        </span>
                       </span>
                     </span>
                   );
@@ -268,37 +352,85 @@ export const AuctionDashboard = () => {
         </section>
 
         <div className="flex flex-col gap-5">
-          <section className="bbv-card rounded-[22px] px-[22px] py-5" aria-label="Just sold">
-            <CardHead title="Just sold" link="All sales" to={`${ROUTES.PLAYER_POOL(auctionId)}?status=sold`} />
-            {sales.length === 0 && <p className="py-3 text-sm text-bb-muted">No one has been sold yet.</p>}
-            {sales.map((p, i) => {
-              const t = teamsById.get(String(p.soldTo));
-              const g = groupsById.get(String(p.group_id));
-              return (
-                <div key={p.id} className={`flex items-center gap-3 py-[11px] ${i ? "border-t border-bb-line" : ""}`}>
-                  <TeamBadge team={t} size={34} />
-                  <span className="flex min-w-0 flex-grow flex-col">
-                    <span className="truncate text-sm font-bold">{p.player_name}</span>
-                    <span className="truncate text-xs text-bb-muted">
-                      {g?.group_name ? `${g.group_name} · ` : ""}to {t?.team_name || "a team"}
+          <section
+            className="bbv-card rounded-[22px] px-[22px] py-5"
+            aria-label="Just sold"
+          >
+            <CardHead
+              title="Just sold"
+              link="All sales"
+              to={`${ROUTES.PLAYER_POOL(auctionId)}?status=sold`}
+            />
+            {sales.length === 0 && (
+              <p className="py-3 text-sm text-bb-muted">
+                No one has been sold yet.
+              </p>
+            )}
+            {/* Scrolls inside the card so Purse left below never moves.
+                Height follows the screen: about 4 rows on a laptop, 5 on a 1080p screen. */}
+            <div
+              className="bbv-scroll -mr-3 overflow-y-auto pr-3"
+              style={{
+                maxHeight: "clamp(140px, calc((100vh - 220px) * 0.38), 380px)",
+              }}
+              tabIndex={sales.length > 4 ? 0 : undefined}
+              aria-label={
+                sales.length > 4 ? "Recent sales, scroll for more" : undefined
+              }
+            >
+              {sales.map((p, i) => {
+                const t = teamsById.get(String(p.soldTo));
+                const g = groupsById.get(String(p.group_id));
+                return (
+                  <div
+                    key={p.id}
+                    className={`flex items-center gap-3 py-[11px] ${i ? "border-t border-bb-line" : ""}`}
+                  >
+                    <TeamBadge team={t} size={34} />
+                    <span className="flex min-w-0 flex-grow flex-col">
+                      <span className="truncate text-sm font-bold">
+                        {p.player_name}
+                      </span>
+                      <span className="truncate text-xs text-bb-muted">
+                        {g?.group_name ? `${g.group_name} · ` : ""}to{" "}
+                        {t?.team_name || "a team"}
+                      </span>
                     </span>
-                  </span>
-                  <span className="flex flex-col items-end">
-                    <span className="bbv-num text-[15px]">{rupees(p.soldPrice)}</span>
-                    {p.soldAt && <span className="text-[11px] text-bb-faint">{timeAgo(p.soldAt, now)}</span>}
-                  </span>
-                </div>
-              );
-            })}
+                    <span className="flex flex-col items-end">
+                      <span className="bbv-num text-[15px]">
+                        {rupees(p.soldPrice)}
+                      </span>
+                      {p.soldAt && (
+                        <span className="text-[11px] text-bb-faint">
+                          {timeAgo(p.soldAt, now)}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </section>
 
-          <section className="bbv-card rounded-[22px] px-[22px] py-5" aria-label="Purse left">
-            <CardHead title="Purse left" link="Team details" to={ROUTES.TEAM_DETAILS(auctionId)} />
+          <section
+            className="bbv-card rounded-[22px] px-[22px] py-5"
+            aria-label="Purse left"
+          >
+            <CardHead
+              title="Purse left"
+              link="Team details"
+              to={ROUTES.TEAM_DETAILS(auctionId)}
+            />
             {purses.map((t, i) => {
               const total = Number(t.budget_total) || 0;
               const left = Number(t.budget_remaining) || 0;
-              const pct = total > 0 ? Math.max(0, Math.min(100, (left / total) * 100)) : 0;
-              const count = Array.isArray(t.squad) ? t.squad.length : Object.keys(t.squad || {}).length;
+              const pct =
+                total > 0
+                  ? Math.max(0, Math.min(100, (left / total) * 100))
+                  : 0;
+              const count = Array.isArray(t.squad)
+                ? t.squad.length
+                : Object.keys(t.squad || {}).length;
               return (
                 <div
                   key={t.id}
@@ -308,10 +440,18 @@ export const AuctionDashboard = () => {
                     <TeamBadge team={t} size={22} />
                     <span className="truncate">{t.team_name}</span>
                   </span>
-                  <span className="flex h-1 rounded-full bg-bb-surf2" aria-hidden="true">
-                    <span className="rounded-full bg-bb-txt/50" style={{ width: `${pct}%` }} />
+                  <span
+                    className="flex h-1 rounded-full bg-bb-surf2"
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="rounded-full bg-bb-txt/50"
+                      style={{ width: `${pct}%` }}
+                    />
                   </span>
-                  <span className="bbv-num text-right text-[13px]">{rupees(left)}</span>
+                  <span className="bbv-num text-right text-[13px]">
+                    {rupees(left)}
+                  </span>
                   <span className="text-right text-xs text-bb-muted">
                     {count}/{squadSize}
                   </span>

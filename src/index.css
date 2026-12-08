@@ -735,3 +735,20 @@ body {
 .bbv-owner [class*="divide-"] > * {
   border-color: rgba(255, 255, 255, 0.07) !important;
 }
+
+/* Lists that scroll inside a card show a thin scrollbar so people can tell */
+.bbv-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.bbv-scroll::-webkit-scrollbar {
+  display: block;
+  width: 4px;
+}
+.bbv-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+}
+.bbv-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
