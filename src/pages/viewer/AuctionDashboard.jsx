@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useRealtimeData } from "../../hooks/useRealtimeData";
 import { useAuctionConfig } from "../../hooks/useAuctionConfig";
@@ -15,7 +15,7 @@ import {
 import { AUCTION_MODES } from "../../utils/auctionUtils";
 import { ROUTES } from "../../constants/routes";
 import { useImagePreload } from "../../hooks/useImagePreload";
-import { ViewerShell } from "../../components/viewer/ViewerShell";
+import { LiveStrip, ViewerShell } from "../../components/viewer/ViewerShell";
 import {
   LivePill,
   PlayerPhoto,
@@ -170,6 +170,26 @@ export const AuctionDashboard = () => {
   // Team logos are few and shown everywhere, so fetch them all up front.
   // (Player photos are not preloaded: viewers are often on mobile data.)
   useImagePreload(useMemo(() => getAuctionImagesToPreload(teams, []), [teams]));
+  // Phones: once the big bid has scrolled up out of view, pin the slim
+  // live-bid strip under the header (as on the other tabs)
+  const [bidEl, setBidEl] = useState(null);
+  const [bidOutOfView, setBidOutOfView] = useState(false);
+  useEffect(() => {
+    if (!bidEl || typeof IntersectionObserver === "undefined") {
+      setBidOutOfView(false);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) =>
+        setBidOutOfView(
+          !entry.isIntersecting && entry.boundingClientRect.top < 80,
+        ),
+      { rootMargin: "-56px 0px 0px 0px" },
+    );
+    io.observe(bidEl);
+    return () => io.disconnect();
+  }, [bidEl]);
+
   const sales = useMemo(() => recentSales(players, 40), [players]);
   const purses = useMemo(
     () =>
@@ -221,6 +241,11 @@ export const AuctionDashboard = () => {
 
   return (
     <ViewerShell auctionId={auctionId} active="live" showStrip={false}>
+      {onBlock && bidOutOfView && (
+        <div className="fixed inset-x-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-20 bg-[#080b14]/95 backdrop-blur md:hidden">
+          <LiveStrip auctionId={auctionId} />
+        </div>
+      )}
       <div className="grid grid-cols-1 items-start gap-4 md:gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_430px]">
         <section
           aria-label="Player on the block"
@@ -281,7 +306,10 @@ export const AuctionDashboard = () => {
                   </div>
                 )}
                 {onBlock ? (
-                  <div className="mt-1 flex flex-wrap items-end gap-x-8 gap-y-2">
+                  <div
+                    ref={setBidEl}
+                    className="mt-1 flex flex-wrap items-end gap-x-8 gap-y-2"
+                  >
                     <span className="flex flex-col">
                       <span className="bbv-label">Current bid</span>
                       <span className="bbv-num bbv-goldtxt text-[46px] leading-none tracking-[-0.04em] md:text-[76px]">
