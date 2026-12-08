@@ -1,6 +1,10 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useBidding } from "../../hooks/useBidding";
+import {
+  buildLiveBidUpdate,
+  getSavedBid,
+} from "../../utils/liveBidPersistence";
 import { useRealtimeData } from "../../hooks/useRealtimeData";
 import { useAuctionConfig } from "../../hooks/useAuctionConfig";
 import { useToast } from "../../components/Toast";
@@ -88,11 +92,20 @@ export const AdminLive = () => {
   const {
     currentBid,
     bidHistory,
+    bidPlayerId,
     incrementBid,
     decrementBid,
     undoLastBid,
     resetBid,
+    restoreBid,
   } = useBidding(auctionId, null);
+  // A bid saved in live_state before this page was (re)loaded, waiting to be
+  // put back once its player is on screen here.
+  const pendingBidRestoreRef = useRef(null);
+  // Don't write the bid to live_state until this page has either restored
+  // the saved bid or started a fresh one. Otherwise a reload would push 0
+  // (and then the base price) to the projector over the bid in progress.
+  const [bidSyncReady, setBidSyncReady] = useState(false);
 
   // Get data arrays
   const playersList = firebaseObjectToArray(playersData);
@@ -372,16 +385,24 @@ export const AdminLive = () => {
     (p) => p.soldTo || p.unsold,
   ).length;
 
-  // Sync live bid to a lightweight path for high-frequency updates.
+  // Sync live bid to a lightweight path for high-frequency updates. The undo
+  // history and the player it belongs to go with it, so a page refresh can
+  // restore the bid (see the restore in the player-change effect below).
   useEffect(() => {
-    if (!auctionId || sortedPlayers.length === 0) return;
+    if (!auctionId || sortedPlayers.length === 0 || !bidSyncReady) return;
     const liveStateRef = ref(db, `auctions/${auctionId}/live_state`);
-    update(liveStateRef, {
-      bid: currentBid,
-      currentBid, // Keep legacy field in sync for older clients.
-      bidUpdatedAt: new Date().toISOString(),
-    });
-  }, [auctionId, currentBid, sortedPlayers.length]);
+    update(
+      liveStateRef,
+      buildLiveBidUpdate(currentBid, bidHistory, bidPlayerId),
+    );
+  }, [
+    auctionId,
+    currentBid,
+    bidHistory,
+    bidPlayerId,
+    bidSyncReady,
+    sortedPlayers.length,
+  ]);
 
   // Sync heavier live metadata separately (lower update frequency).
   useEffect(() => {
@@ -456,8 +477,16 @@ export const AdminLive = () => {
   // Initialize bid when switching to a new player (only when player ID changes)
   useEffect(() => {
     if (currentPlayer && currentGroup) {
-      // Only reset bid when switching to a genuinely new player
-      resetBid(currentGroup.base_price || 0);
+      const saved = pendingBidRestoreRef.current;
+      pendingBidRestoreRef.current = null;
+      if (saved && String(saved.playerId) === String(currentPlayer.id)) {
+        // Page was reloaded mid-bid: carry on from the saved bid and history
+        restoreBid(saved.amount, saved.history, currentPlayer.id);
+      } else {
+        // Only reset bid when switching to a genuinely new player
+        resetBid(currentGroup.base_price || 0, currentPlayer.id);
+      }
+      setBidSyncReady(true);
     }
     // Only depend on player ID and group base price, not isPlayerProcessed
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -481,7 +510,14 @@ export const AdminLive = () => {
     const onScreen =
       onScreenId &&
       sortedPlayers.find((p) => String(p.id) === String(onScreenId));
-    if (onScreen) setCurrentPlayerId(onScreen.id);
+    if (onScreen) {
+      const saved = getSavedBid(auctionData?.live_state, onScreen.id);
+      if (saved) pendingBidRestoreRef.current = { ...saved, playerId: onScreen.id };
+      setCurrentPlayerId(onScreen.id);
+    } else {
+      // Nothing on screen, so no bid to keep
+      setBidSyncReady(true);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sortedPlayers.length, groupsList.length, initialAdvanceDone, auctionData]);
 
