@@ -274,7 +274,7 @@ const CardLink = ({ to, icon, title, sub }) => (
       {icon}
     </span>
     <span className="flex min-w-0 flex-grow flex-col gap-0.5">
-      <span className="truncate text-[15px] font-bold">{title}</span>
+      <span className="line-clamp-2 text-[15px] font-bold leading-snug">{title}</span>
       <span className="truncate text-[13px] text-bb-muted">{sub}</span>
     </span>
     <IoChevronForward size={18} className="text-bb-faint" aria-hidden="true" />
@@ -358,7 +358,7 @@ export const Home = () => {
               <CardLink
                 to={ROUTES.TEAM_PICKER(fa.id)}
                 icon={<IoLockClosedOutline size={20} />}
-                title="Team owner?"
+                title={`Team owner for ${fa.name || "this auction"}?`}
                 sub="Open your team with your PIN"
               />
             )}
