@@ -13,9 +13,15 @@ import { useRealtimeData } from "../hooks/useRealtimeData";
 import { firebaseObjectToArray } from "../utils/dataTransformUtils";
 import { ROUTES } from "../constants/routes";
 import { BrandLogo } from "../components/BrandLogo";
-import { LivePill, PlayerPhoto, rupees, rupeesShort } from "../components/viewer/ViewerBits";
+import {
+  LivePill,
+  PlayerPhoto,
+  rupees,
+  rupeesShort,
+} from "../components/viewer/ViewerBits";
 
-const countOf = (obj) => (obj && typeof obj === "object" ? Object.keys(obj).length : 0);
+const countOf = (obj) =>
+  obj && typeof obj === "object" ? Object.keys(obj).length : 0;
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -37,7 +43,11 @@ const formatDate = (date) => {
   if (!date) return null;
   const d = new Date(date);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+  return d.toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
 };
 
 const isLiveAuction = (a) => Boolean(a.live_state) && !a.live_state.isComplete;
@@ -95,7 +105,12 @@ const LiveCard = ({ auction }) => {
   const sold = list.filter((p) => p.soldTo).length;
   const unsold = list.filter((p) => p.unsold && !p.soldTo).length;
   const spent = Object.values(auction.teams || {}).reduce(
-    (s, t) => s + Math.max(0, Number(t.budget_total || 0) - Number(t.budget_remaining || 0)),
+    (s, t) =>
+      s +
+      Math.max(
+        0,
+        Number(t.budget_total || 0) - Number(t.budget_remaining || 0),
+      ),
     0,
   );
   return (
@@ -106,24 +121,39 @@ const LiveCard = ({ auction }) => {
           {countOf(auction.teams)} teams · {list.length} players
         </span>
       </div>
-      <h2 className="text-[26px] font-extrabold tracking-tight">{auction.name}</h2>
-      <div className="flex items-center gap-4 rounded-[18px] border border-bb-line bg-[rgba(7,9,15,0.55)] p-3.5">
-        <PlayerPhoto player={player} width={60} height={70} radius={14} />
+      <h2 className="text-[26px] font-extrabold tracking-tight">
+        {auction.name}
+      </h2>
+      <div className="flex items-center gap-3 rounded-[18px] border border-bb-line bg-[rgba(7,9,15,0.55)] p-3 sm:gap-4 sm:p-3.5">
+        <PlayerPhoto player={player} width={52} height={62} radius={14} />
         <span className="flex min-w-0 flex-grow flex-col gap-0.5">
           <span className="bbv-label">On the block</span>
-          <span className="truncate text-lg font-bold">
+          <span className="truncate text-base font-bold sm:text-lg">
             {player ? player.player_name : "Next player coming up"}
           </span>
-          {group?.group_name && <span className="text-[13px] text-bb-muted">{group.group_name}</span>}
+          {group?.group_name && (
+            <span className="text-[13px] text-bb-muted">
+              {group.group_name}
+            </span>
+          )}
         </span>
-        {player && <span className="bbv-num bbv-goldtxt text-4xl tracking-tight">{rupees(bid)}</span>}
+        {player && (
+          <span className="bbv-num bbv-goldtxt flex-shrink-0 text-[26px] tracking-tight sm:text-4xl">
+            {rupees(bid)}
+          </span>
+        )}
       </div>
-      <div className="flex gap-8">
+      <div className="flex gap-6 sm:gap-8">
         <Stat value={sold} label="Sold" />
-        <Stat value={Math.max(0, list.length - sold - unsold)} label="Still to go" />
+        <Stat
+          value={Math.max(0, list.length - sold - unsold)}
+          label="Still to go"
+        />
         <Stat value={rupeesShort(spent)} label="Spent so far" />
       </div>
-      <GoldButton to={ROUTES.AUCTION_DASHBOARD(auction.id)}>Watch live</GoldButton>
+      <GoldButton to={ROUTES.AUCTION_DASHBOARD(auction.id)}>
+        Watch live
+      </GoldButton>
     </>
   );
 };
@@ -141,24 +171,36 @@ const UpcomingCard = ({ auction }) => {
           {countOf(auction.teams)} teams · {countOf(auction.players)} players
         </span>
       </div>
-      <h2 className="text-[26px] font-extrabold tracking-tight">{auction.name}</h2>
+      <h2 className="text-[26px] font-extrabold tracking-tight">
+        {auction.name}
+      </h2>
       <div className="flex items-center justify-between gap-4 rounded-[18px] border border-bb-line bg-[rgba(7,9,15,0.55)] px-[18px] py-4">
         <span className="flex flex-col gap-0.5">
           <span className="bbv-label">Starts</span>
-          <span className="text-lg font-bold">{when || "Date to be announced"}</span>
+          <span className="text-lg font-bold">
+            {when || "Date to be announced"}
+          </span>
         </span>
         {days != null && days >= 0 && (
           <span className="flex flex-col items-center gap-0.5">
-            <span className="bbv-num bbv-goldtxt text-3xl tracking-tight">{days === 0 ? "Today" : days}</span>
-            {days > 0 && <span className="text-[11px] text-bb-muted">{days === 1 ? "day to go" : "days to go"}</span>}
+            <span className="bbv-num bbv-goldtxt text-3xl tracking-tight">
+              {days === 0 ? "Today" : days}
+            </span>
+            {days > 0 && (
+              <span className="text-[11px] text-bb-muted">
+                {days === 1 ? "day to go" : "days to go"}
+              </span>
+            )}
           </span>
         )}
       </div>
       <p className="text-sm leading-relaxed text-bb-muted">
-        The player list and teams are already up. This card turns into the live bid as soon as the
-        auction starts.
+        The player list and teams are already up. This card turns into the live
+        bid as soon as the auction starts.
       </p>
-      <GoldButton to={ROUTES.PLAYER_POOL(auction.id)}>See the players</GoldButton>
+      <GoldButton to={ROUTES.PLAYER_POOL(auction.id)}>
+        See the players
+      </GoldButton>
     </>
   );
 };
@@ -172,13 +214,20 @@ const FinishedCard = ({ auction }) => {
         <span className="inline-flex items-center gap-1.5 rounded-full bg-bb-surf2 px-2.5 py-1 text-[11px] font-bold tracking-[0.1em]">
           <IoTrophyOutline size={13} aria-hidden="true" /> LATEST RESULTS
         </span>
-        <span className="text-[13px] text-bb-muted">{countOf(auction.teams)} teams</span>
+        <span className="text-[13px] text-bb-muted">
+          {countOf(auction.teams)} teams
+        </span>
       </div>
-      <h2 className="text-[26px] font-extrabold tracking-tight">{auction.name}</h2>
+      <h2 className="text-[26px] font-extrabold tracking-tight">
+        {auction.name}
+      </h2>
       <p className="text-sm leading-relaxed text-bb-muted">
-        This auction is finished. {sold} players were bought. See every team&apos;s final squad.
+        This auction is finished. {sold} players were bought. See every
+        team&apos;s final squad.
       </p>
-      <GoldButton to={ROUTES.TEAM_DETAILS(auction.id)}>See final squads</GoldButton>
+      <GoldButton to={ROUTES.TEAM_DETAILS(auction.id)}>
+        See final squads
+      </GoldButton>
     </>
   );
 };
@@ -194,17 +243,29 @@ const AuctionRow = ({ auction }) => {
       : `Coming up${when ? ` · ${when}` : ""}`;
   return (
     <Link
-      to={finished ? ROUTES.TEAM_DETAILS(auction.id) : ROUTES.AUCTION_DASHBOARD(auction.id)}
+      to={
+        finished
+          ? ROUTES.TEAM_DETAILS(auction.id)
+          : ROUTES.AUCTION_DASHBOARD(auction.id)
+      }
       className="bbv-card flex min-w-0 flex-1 basis-[300px] items-center gap-3.5 rounded-[18px] px-[18px] py-4 text-bb-txt no-underline transition hover:border-white/15"
     >
       <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[13px] bg-bb-surf2 text-bb-muted">
-        {finished ? <IoTrophyOutline size={20} /> : <IoCalendarOutline size={20} />}
+        {finished ? (
+          <IoTrophyOutline size={20} />
+        ) : (
+          <IoCalendarOutline size={20} />
+        )}
       </span>
       <span className="flex min-w-0 flex-grow flex-col gap-0.5">
         <span className="truncate text-[15px] font-bold">{auction.name}</span>
         <span className="text-[13px] text-bb-muted">{sub}</span>
       </span>
-      <IoChevronForward size={18} className="text-bb-faint" aria-hidden="true" />
+      <IoChevronForward
+        size={18}
+        className="text-bb-faint"
+        aria-hidden="true"
+      />
     </Link>
   );
 };
@@ -226,37 +287,48 @@ export const Home = () => {
     () =>
       firebaseObjectToArray(auctionsData)
         .filter((a) => !a.hidden_from_live)
-        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)),
+        .sort(
+          (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0),
+        ),
     [auctionsData],
   );
 
   const featured = useMemo(() => pickFeatured(auctions), [auctions]);
-  const others = auctions.filter((a) => a.id !== featured.auction?.id).slice(0, 3);
+  const others = auctions
+    .filter((a) => a.id !== featured.auction?.id)
+    .slice(0, 3);
   const fa = featured.auction;
   const finished = featured.kind === "finished";
 
   return (
     <div className="bbv flex flex-col">
-      <main className="mx-auto flex w-full max-w-[1280px] flex-grow flex-col justify-between gap-10 px-8 pb-10 pt-12">
-        <div className="flex flex-grow flex-wrap items-center gap-14">
-          <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-9">
-            <Link to={ROUTES.HOME} aria-label="BidBlitz home" className="self-start no-underline">
+      <main className="mx-auto flex w-full max-w-[1280px] flex-grow flex-col justify-between gap-8 px-4 pb-8 pt-8 sm:gap-10 sm:px-8 sm:pb-10 sm:pt-12">
+        <div className="flex flex-grow flex-wrap items-center gap-8 sm:gap-14">
+          <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-6 sm:gap-9">
+            <Link
+              to={ROUTES.HOME}
+              aria-label="BidBlitz home"
+              className="self-start no-underline"
+            >
               <BrandLogo size="hero" />
             </Link>
             <div className="flex flex-col gap-3.5">
-              <h1 className="bbv-num text-5xl leading-[1.08] tracking-[-0.04em]">Every bid, live.</h1>
-              <p className="max-w-[460px] text-[17px] leading-relaxed text-bb-muted">
-                Follow the auction as it happens: the player on the block, the bid, who bought whom
-                and every team&apos;s purse.
+              <h1 className="bbv-num text-[34px] leading-[1.08] tracking-[-0.04em] sm:text-5xl">
+                Every bid, live.
+              </h1>
+              <p className="max-w-[460px] text-[15px] leading-relaxed text-bb-muted sm:text-[17px]">
+                Follow the auction as it happens: the player on the block, the
+                bid, who bought whom and every team&apos;s purse.
               </p>
             </div>
             {fa && (
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2.5 sm:gap-3">
                 <QuickLink to={ROUTES.PLAYER_POOL(fa.id)}>Players</QuickLink>
                 <QuickLink to={ROUTES.TEAM_DETAILS(fa.id)}>Teams</QuickLink>
                 {!finished && (
                   <QuickLink to={ROUTES.TEAM_PICKER(fa.id)}>
-                    <IoLockClosedOutline size={18} aria-hidden="true" /> Team owner
+                    <IoLockClosedOutline size={18} aria-hidden="true" /> Team
+                    owner
                   </QuickLink>
                 )}
               </div>
@@ -265,12 +337,14 @@ export const Home = () => {
 
           <section
             aria-label={fa ? fa.name : "No auctions yet"}
-            className={`flex min-w-0 flex-[1_1_540px] flex-col gap-[18px] rounded-[28px] p-[26px] ${
+            className={`flex min-w-0 flex-[1_1_540px] flex-col gap-4 rounded-[24px] p-4 sm:gap-[18px] sm:rounded-[28px] sm:p-[26px] ${
               featured.kind === "none" ? "bbv-card" : "bbv-livecard"
             }`}
           >
             {loading ? (
-              <p className="py-16 text-center text-bb-muted">Loading auctions…</p>
+              <p className="py-16 text-center text-bb-muted">
+                Loading auctions…
+              </p>
             ) : featured.kind === "live" ? (
               <LiveCard auction={fa} />
             ) : featured.kind === "upcoming" ? (
@@ -280,7 +354,9 @@ export const Home = () => {
             ) : (
               <div className="flex flex-col gap-2 py-10 text-center">
                 <h2 className="text-2xl font-extrabold">No auctions yet</h2>
-                <p className="text-sm text-bb-muted">When an auction is set up, it will show here.</p>
+                <p className="text-sm text-bb-muted">
+                  When an auction is set up, it will show here.
+                </p>
               </div>
             )}
           </section>
@@ -299,7 +375,8 @@ export const Home = () => {
       </main>
       <footer className="flex h-12 flex-shrink-0 items-center justify-center gap-4 border-t border-bb-line text-[13px] text-bb-faint">
         <span>
-          Built by <span className="mx-1 font-bold text-bb-gold">Jash &amp; Tej</span>
+          Built by{" "}
+          <span className="mx-1 font-bold text-bb-gold">Jash &amp; Tej</span>
         </span>
         {!authLoading && (
           <Link

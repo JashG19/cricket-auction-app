@@ -79,9 +79,9 @@ const CardHead = ({ title, link, to }) => (
 
 const StatBox = ({ value, label, last }) => (
   <span
-    className={`flex flex-col gap-0.5 ${last ? "" : "mr-[22px] border-r border-bb-line pr-[22px]"}`}
+    className={`flex flex-col items-center gap-0.5 md:items-start ${last ? "" : "border-r border-bb-line md:mr-[22px] md:pr-[22px]"}`}
   >
-    <span className="bbv-num text-xl">{value}</span>
+    <span className="bbv-num text-[15px] md:text-xl">{value}</span>
     <span className="text-xs text-bb-muted">{label}</span>
   </span>
 );
@@ -221,20 +221,30 @@ export const AuctionDashboard = () => {
 
   return (
     <ViewerShell auctionId={auctionId} active="live" showStrip={false}>
-      <div className="grid grid-cols-[minmax(0,1fr)_430px] items-start gap-5 max-[1100px]:grid-cols-1">
+      <div className="grid grid-cols-1 items-start gap-4 md:gap-5 min-[1100px]:grid-cols-[minmax(0,1fr)_430px]">
         <section
           aria-label="Player on the block"
-          className={`flex flex-col gap-6 rounded-[28px] p-[26px] ${onBlock ? "bbv-livecard" : "bbv-card"}`}
+          className={`flex min-w-0 flex-col gap-5 rounded-[24px] p-4 md:gap-6 md:rounded-[28px] md:p-[26px] ${onBlock ? "bbv-livecard" : "bbv-card"}`}
         >
           {player ? (
-            <div className="flex gap-7">
+            // Phones: small photo beside the name, stats and bid full width below.
+            // Desktop: big photo on the left spanning both rows.
+            <div className="grid grid-cols-[78px_minmax(0,1fr)] items-center gap-x-4 gap-y-4 md:grid-cols-[220px_minmax(0,1fr)] md:items-start md:gap-x-7 md:gap-y-3">
+              <PlayerPhoto
+                player={player}
+                width={78}
+                height={92}
+                radius={16}
+                className="md:!hidden"
+              />
               <PlayerPhoto
                 player={player}
                 width={220}
                 height={270}
                 radius={22}
+                className="!hidden md:row-span-2 md:!flex"
               />
-              <div className="flex min-w-0 flex-grow flex-col gap-3">
+              <div className="flex min-w-0 flex-col gap-1.5 md:gap-3">
                 <div className="flex items-center gap-3">
                   {onBlock && <LivePill label={isPaused ? "PAUSED" : "LIVE"} />}
                   <span className="bbv-label !text-bb-gold">
@@ -245,10 +255,10 @@ export const AuctionDashboard = () => {
                         : "On the block"}
                   </span>
                 </div>
-                <h1 className="text-[42px] font-extrabold leading-tight tracking-[-0.03em]">
+                <h1 className="text-[22px] font-extrabold leading-tight tracking-[-0.02em] md:text-[42px] md:tracking-[-0.03em]">
                   {player.player_name}
                 </h1>
-                <div className="flex flex-wrap items-center gap-2.5 text-[15px] text-bb-muted">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-bb-muted md:text-[15px]">
                   {group?.group_name && (
                     <span className="rounded-lg bg-bb-surf2 px-2.5 py-1 text-sm font-bold text-bb-txt">
                       {group.group_name}
@@ -256,8 +266,10 @@ export const AuctionDashboard = () => {
                   )}
                   {facts}
                 </div>
+              </div>
+              <div className="col-span-2 flex min-w-0 flex-col gap-4 md:col-span-1 md:col-start-2 md:gap-3">
                 {statItems.length > 0 && (
-                  <div className="flex flex-wrap">
+                  <div className="grid grid-cols-4 border-y border-bb-line py-2.5 md:flex md:flex-wrap md:border-0 md:py-0">
                     {statItems.map(([k, v], i) => (
                       <StatBox
                         key={k}
@@ -272,7 +284,7 @@ export const AuctionDashboard = () => {
                   <div className="mt-1 flex flex-wrap items-end gap-x-8 gap-y-2">
                     <span className="flex flex-col">
                       <span className="bbv-label">Current bid</span>
-                      <span className="bbv-num bbv-goldtxt text-[76px] leading-none tracking-[-0.04em]">
+                      <span className="bbv-num bbv-goldtxt text-[46px] leading-none tracking-[-0.04em] md:text-[76px]">
                         {rupees(liveBid)}
                       </span>
                     </span>
@@ -292,7 +304,7 @@ export const AuctionDashboard = () => {
                       <span className="bbv-label">
                         Sold to {soldTeam?.team_name || "a team"} for
                       </span>
-                      <span className="bbv-num bbv-goldtxt text-5xl leading-none tracking-tight">
+                      <span className="bbv-num bbv-goldtxt text-4xl leading-none tracking-tight md:text-5xl">
                         {rupees(player.soldPrice)}
                       </span>
                     </span>
@@ -305,8 +317,8 @@ export const AuctionDashboard = () => {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-2 py-20 text-center">
-              <h1 className="text-3xl font-extrabold">
+            <div className="flex flex-col items-center gap-2 py-12 text-center md:py-20">
+              <h1 className="text-2xl font-extrabold md:text-3xl">
                 {isComplete
                   ? "This auction is finished"
                   : "Waiting for the next player"}
@@ -330,7 +342,7 @@ export const AuctionDashboard = () => {
           {limits.length > 0 && (
             <div className="flex flex-col gap-3 border-t border-bb-line pt-5">
               <span className="bbv-label">Who can still bid</span>
-              <div className="grid grid-cols-4 gap-2.5 max-[1280px]:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-2.5 xl:grid-cols-4">
                 {limits.map((l) => {
                   const active = isActiveBidLimitStatus(l.status);
                   return (
@@ -346,7 +358,7 @@ export const AuctionDashboard = () => {
                         <span className="truncate text-sm font-bold">
                           {l.teamName}
                         </span>
-                        <span className="truncate text-[13px] text-bb-muted">
+                        <span className="truncate text-xs text-bb-muted md:text-[13px]">
                           {limitText(l)}
                         </span>
                       </span>
@@ -358,9 +370,9 @@ export const AuctionDashboard = () => {
           )}
         </section>
 
-        <div className="flex flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
           <section
-            className="bbv-card rounded-[22px] px-[22px] py-5"
+            className="bbv-card rounded-[20px] px-4 py-4 md:rounded-[22px] md:px-[22px] md:py-5"
             aria-label="Just sold"
           >
             <CardHead
@@ -376,10 +388,7 @@ export const AuctionDashboard = () => {
             {/* Scrolls inside the card so Purse left below never moves.
                 Height follows the screen: about 4 rows on a laptop, 5 on a 1080p screen. */}
             <div
-              className="bbv-scroll -mr-3 overflow-y-auto pr-3"
-              style={{
-                maxHeight: "clamp(140px, calc((100vh - 220px) * 0.38), 380px)",
-              }}
+              className="bbv-scroll bbv-cap-sold md:-mr-3 md:pr-3"
               tabIndex={sales.length > 4 ? 0 : undefined}
               aria-label={
                 sales.length > 4 ? "Recent sales, scroll for more" : undefined
@@ -391,7 +400,7 @@ export const AuctionDashboard = () => {
                 return (
                   <div
                     key={p.id}
-                    className={`flex items-center gap-3 py-[11px] ${i ? "border-t border-bb-line" : ""}`}
+                    className={`flex items-center gap-3 py-[11px] ${i ? "border-t border-bb-line" : ""} ${i >= 5 ? "max-md:hidden" : ""}`}
                   >
                     <TeamBadge team={t} size={34} />
                     <span className="flex min-w-0 flex-grow flex-col">
@@ -420,7 +429,7 @@ export const AuctionDashboard = () => {
           </section>
 
           <section
-            className="bbv-card rounded-[22px] px-[22px] py-5"
+            className="bbv-card rounded-[20px] px-4 py-4 md:rounded-[22px] md:px-[22px] md:py-5"
             aria-label="Purse left"
           >
             <CardHead
@@ -430,10 +439,7 @@ export const AuctionDashboard = () => {
             />
             {/* Scrolls inside the card too, so a long team list never pushes the page down. */}
             <div
-              className="bbv-scroll -mr-3 overflow-y-auto pr-3"
-              style={{
-                maxHeight: "clamp(150px, calc((100vh - 220px) * 0.40), 400px)",
-              }}
+              className="bbv-scroll bbv-cap-purse md:-mr-3 md:pr-3"
               tabIndex={purses.length > 6 ? 0 : undefined}
               aria-label={
                 purses.length > 6
@@ -454,7 +460,7 @@ export const AuctionDashboard = () => {
                 return (
                   <div
                     key={t.id}
-                    className={`grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_92px_38px] items-center gap-3 py-[7px] ${i ? "border-t border-bb-line" : ""}`}
+                    className={`grid grid-cols-[minmax(0,1fr)_44px_78px_30px] items-center gap-2 py-2 md:grid-cols-[minmax(0,130px)_minmax(0,1fr)_92px_38px] md:gap-3 md:py-[7px] ${i ? "border-t border-bb-line" : ""}`}
                   >
                     <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold">
                       <TeamBadge team={t} size={22} />

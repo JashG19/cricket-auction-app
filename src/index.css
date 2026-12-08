@@ -752,3 +752,17 @@ body {
 .bbv-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Live page cards: from tablet width up, Just sold and Purse left scroll
+   inside their own card (height follows the screen) so nothing below moves.
+   On phones the page itself scrolls; nested scroll areas are hard to use. */
+@media (min-width: 768px) {
+  .bbv-cap-sold {
+    max-height: clamp(140px, calc((100vh - 220px) * 0.38), 380px);
+    overflow-y: auto;
+  }
+  .bbv-cap-purse {
+    max-height: clamp(150px, calc((100vh - 220px) * 0.4), 400px);
+    overflow-y: auto;
+  }
+}

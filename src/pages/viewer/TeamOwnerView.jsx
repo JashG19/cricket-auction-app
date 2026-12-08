@@ -547,8 +547,8 @@ export const TeamOwnerView = () => {
 
   return (
     <ViewerShell auctionId={auctionId} active="myteam">
-      <div className="grid grid-cols-[360px_minmax(0,1fr)] items-start gap-6">
-        <aside aria-label="Your team" className="bbv-card sticky top-4 flex flex-col gap-5 rounded-[26px] p-[22px]">
+      <div className="grid grid-cols-1 items-start gap-4 md:gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+        <aside aria-label="Your team" className="bbv-card flex min-w-0 flex-col gap-4 rounded-[22px] p-4 md:gap-5 md:rounded-[26px] md:p-[22px] lg:sticky lg:top-4">
           <div className="flex items-center gap-3.5">
             <TeamBadge team={teamData} size={54} className="!rounded-2xl" />
             <span className="flex min-w-0 flex-grow flex-col">
@@ -631,7 +631,7 @@ export const TeamOwnerView = () => {
         </aside>
 
         <div className="flex min-w-0 flex-col gap-4">
-          <div role="tablist" aria-label="My team sections" className="bbv-card flex flex-wrap gap-1 self-start rounded-2xl p-1.5">
+          <div role="tablist" aria-label="My team sections" className="bbv-card flex max-w-full gap-1 self-start overflow-x-auto rounded-2xl p-1.5 md:flex-wrap">
             {TABS.map((tab) => {
               const isActive = activeTab === tab.key;
               const badgeCount =
@@ -643,7 +643,7 @@ export const TeamOwnerView = () => {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-[15px] transition ${
+                  className={`flex min-h-[40px] flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm transition md:px-4 md:text-[15px] ${
                     isActive ? "bg-bb-surf2 font-bold text-bb-txt" : "font-medium text-bb-muted hover:text-bb-txt"
                   }`}
                 >
