@@ -28,7 +28,7 @@ import {
   getRiskColorClass,
 } from "../../utils/strategyInsights";
 import { ViewerShell, lastTeamKey } from "../../components/viewer/ViewerShell";
-import { TeamBadge, UnsoldTag, rupees } from "../../components/viewer/ViewerBits";
+import { PlayerPhoto, TeamBadge, UnsoldTag, rupees } from "../../components/viewer/ViewerBits";
 import { AuctionRules } from "../../components/AuctionRules";
 import { describeAuctionOrder, AUCTION_MODES } from "../../utils/auctionUtils";
 
@@ -687,107 +687,53 @@ export const TeamOwnerView = () => {
               {squad.length === 0 ? (
                 <p className="text-textLight py-4">No players acquired yet</p>
               ) : (
-                <div className="overflow-x-auto -mx-4 sm:-mx-6 px-4 sm:px-6 pb-2">
-                  <table className="w-full min-w-[600px] table-improved">
-                    <thead>
-                      <tr className="border-b-2 border-border">
-                        <th className="text-left py-3 px-3 font-bold text-primary text-sm whitespace-nowrap">
-                          #
-                        </th>
-                        <th className="text-left py-3 px-3 font-bold text-primary text-sm whitespace-nowrap">
-                          Player
-                        </th>
-                        <th className="text-left py-3 px-3 font-bold text-primary text-sm whitespace-nowrap">
-                          Age
-                        </th>
-                        <th className="text-left py-3 px-3 font-bold text-primary text-sm whitespace-nowrap">
-                          Group
-                        </th>
-                        <th className="text-right py-3 px-3 font-bold text-primary text-sm whitespace-nowrap">
-                          Price
-                        </th>
-                        <th className="text-center py-3 px-3 font-bold text-primary text-sm whitespace-nowrap">
-                          Wishlist
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {squad.map((player, idx) => {
-                        const group = groupsById.get(String(player.group_id));
-                        const isWishlisted = wishlistSet.has(String(player.id));
-                        const playerPhoto = getImagePath(
-                          "player-photo",
-                          player.photo_url,
-                          player.player_name,
-                        );
-                        return (
-                          <tr
-                            key={player.id}
-                            className="border-b border-border hover:bg-gray-50"
-                          >
-                            <td className="py-3 px-3 text-textLight text-sm">
-                              {idx + 1}
-                            </td>
-                            <td className="py-3 px-3">
-                              <div className="flex items-center gap-2">
-                                {playerPhoto ? (
-                                  <img
-                                    src={playerPhoto}
-                                    alt={player.player_name}
-                                    style={{ objectPosition: getPlayerPhotoPosition(playerPhoto) }}
-                                    className="w-8 h-8 rounded-full object-cover"
-                                    onError={(e) => {
-                                      e.target.style.display = "none";
-                                    }}
-                                  />
-                                ) : (
-                                  <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs text-textLight">
-                                    {player.player_name?.charAt(0)}
-                                  </div>
-                                )}
-                                <span className="font-semibold text-text text-sm">
-                                  {player.player_name}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="py-3 px-3 text-text text-sm">
-                              {player.age}
-                            </td>
-                            <td className="py-3 px-3">
-                              <span className="text-xs bg-secondary text-primary px-2 py-1 rounded font-bold">
-                                {group?.group_name || "N/A"}
-                              </span>
-                            </td>
-                            <td className="py-3 px-3 text-right font-bold text-success text-sm">
-                              ₹{(player.soldPrice || 0).toLocaleString()}
-                            </td>
-                            <td className="py-3 px-3 text-center">
-                              <button
-                                type="button"
-                                onClick={() => handleToggleWishlist(player.id)}
-                                className="p-2 rounded-full border border-border hover:scale-105 transition"
-                                title={
-                                  isWishlisted
-                                    ? "Remove from wishlist"
-                                    : "Add to wishlist"
-                                }
-                              >
-                                {isWishlisted ? (
-                                  <IoHeart className="text-danger" size={16} />
-                                ) : (
-                                  <IoHeartOutline
-                                    className="text-textLight"
-                                    size={16}
-                                  />
-                                )}
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                // One row per player (the old wide table scrolled sideways on phones)
+                <ul className="flex flex-col" aria-label="Your squad">
+                  {squad.map((player, idx) => {
+                    const group = groupsById.get(String(player.group_id));
+                    const isWishlisted = wishlistSet.has(String(player.id));
+                    const groupName = group?.group_name
+                      ? `Group ${String(group.group_name).replace(/^Group\s+/i, "")}`
+                      : null;
+                    return (
+                      <li
+                        key={player.id}
+                        className="flex items-center gap-3 border-t border-bb-line py-2.5 first:border-t-0"
+                      >
+                        <span className="bbv-num w-5 flex-shrink-0 text-xs text-bb-faint">
+                          {idx + 1}
+                        </span>
+                        <PlayerPhoto player={player} width={40} height={40} radius={999} />
+                        <span className="flex min-w-0 flex-grow flex-col">
+                          <span className="truncate text-[15px] font-bold text-bb-txt">
+                            {player.player_name}
+                          </span>
+                          <span className="truncate text-xs text-bb-muted">
+                            {[groupName, player.age ? `Age ${player.age}` : null]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                        <span className="bbv-num flex-shrink-0 text-[15px] text-bb-txt">
+                          {rupees(player.soldPrice)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleWishlist(player.id)}
+                          aria-pressed={isWishlisted}
+                          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+                          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-bb-line"
+                        >
+                          {isWishlisted ? (
+                            <IoHeart className="text-bb-gold" size={16} />
+                          ) : (
+                            <IoHeartOutline className="text-bb-muted" size={16} />
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
             </div>
 
@@ -927,41 +873,44 @@ export const TeamOwnerView = () => {
                       <p className="text-sm font-semibold text-text mb-2">
                         Group Requirements
                       </p>
-                      <div className="flex flex-wrap gap-2">
-                        {teamInsights.groupOpportunities.map((opp) => (
-                          <div
-                            key={opp.group}
-                            className={`text-xs px-3 py-2 rounded-lg border flex items-center gap-2 ${
-                              opp.stillNeed > 0
-                                ? "bg-orange-50 border-orange-200 text-orange-800"
-                                : opp.canBuyMore > 0
-                                  ? "bg-blue-50 border-blue-200 text-blue-800"
-                                  : "bg-green-50 border-green-200 text-green-800"
-                            }`}
-                          >
-                            <div className="flex flex-col items-start">
-                              <span className="font-bold">{opp.group}</span>
+                      {/* Compact tiles: 3 per row on phones, up to 6 on wide screens */}
+                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                        {teamInsights.groupOpportunities.map((opp) => {
+                          const done = !(opp.stillNeed > 0) && !(opp.canBuyMore > 0);
+                          return (
+                            <div
+                              key={opp.group}
+                              className={`flex flex-col gap-0.5 rounded-xl border px-2.5 py-2 ${
+                                opp.stillNeed > 0
+                                  ? "border-bb-gold/40 bg-bb-gold/[0.06]"
+                                  : "border-bb-line bg-bb-surf2/60"
+                              }`}
+                            >
+                              <span className="flex items-center justify-between">
+                                <span className="text-sm font-bold text-bb-txt">{opp.group}</span>
+                                {done && (
+                                  <IoCheckmarkCircle size={14} className="text-bb-muted" aria-hidden="true" />
+                                )}
+                              </span>
+                              <span
+                                className={`text-xs font-semibold ${
+                                  opp.stillNeed > 0 ? "text-bb-gold" : "text-bb-muted"
+                                }`}
+                              >
+                                {opp.stillNeed > 0
+                                  ? `Need ${opp.stillNeed}`
+                                  : opp.canBuyMore > 0
+                                    ? `Can buy ${opp.canBuyMore}`
+                                    : "Complete"}
+                              </span>
                               {groupRules[opp.group]?.basePrice > 0 && (
-                                <span className="text-[10px] opacity-70">
+                                <span className="text-[10px] text-bb-faint">
                                   Base ₹{groupRules[opp.group].basePrice.toLocaleString()}
                                 </span>
                               )}
                             </div>
-                            {opp.stillNeed > 0 ? (
-                              <span className="ml-1">
-                                Need {opp.stillNeed} more
-                              </span>
-                            ) : opp.canBuyMore > 0 ? (
-                              <span className="ml-1">
-                                Can buy {opp.canBuyMore} more
-                              </span>
-                            ) : (
-                              <span className="ml-1 flex items-center gap-1">
-                                <IoCheckmarkCircle size={12} /> Complete
-                              </span>
-                            )}
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   )}

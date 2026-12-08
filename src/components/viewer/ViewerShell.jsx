@@ -101,12 +101,17 @@ export const ViewerShell = ({
   active,
   children,
   showStrip = true,
+  // Phones: the page is exactly one screen tall and the page's own list
+  // scrolls inside it, so headings and filters stay in view
+  fitPhone = false,
 }) => {
   const { data: name } = useRealtimeData(
     auctionId ? `auctions/${auctionId}/name` : null,
   );
   return (
-    <div className="bbv flex flex-col">
+    <div
+      className={`bbv flex flex-col ${fitPhone ? "max-md:h-[100dvh] max-md:min-h-0 max-md:overflow-hidden" : ""}`}
+    >
       <header className="sticky top-0 z-30 border-b border-bb-line bg-[#080b14]/95 backdrop-blur md:static md:bg-transparent md:backdrop-blur-0">
         <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-3 px-4 md:h-16 md:gap-5 md:px-8">
           <Link
@@ -165,7 +170,9 @@ export const ViewerShell = ({
           <LiveStrip auctionId={auctionId} />
         </div>
       )}
-      <main className="mx-auto w-full min-w-0 max-w-[1280px] flex-grow px-3 pb-6 pt-4 md:px-8 md:py-8">
+      <main
+        className={`mx-auto w-full min-w-0 max-w-[1280px] flex-grow px-3 pb-6 pt-4 md:px-8 md:py-8 ${fitPhone ? "max-md:flex max-md:min-h-0 max-md:flex-col max-md:pb-3" : ""}`}
+      >
         {children}
       </main>
       <footer className="hidden h-12 items-center justify-center border-t border-bb-line text-[13px] text-bb-faint md:flex">

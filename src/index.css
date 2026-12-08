@@ -766,3 +766,11 @@ body {
     overflow-y: auto;
   }
 }
+
+/* Viewer pages: paint the page behind the content dark too. iPhone Safari
+   tints its top and bottom bars from this colour; the light admin
+   background showed there as white bars. Admin pages are not affected. */
+html:has(.bbv),
+html:has(.bbv) body {
+  background-color: #070a12;
+}

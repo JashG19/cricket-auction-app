@@ -139,8 +139,8 @@ export const PlayerPool = () => {
   }, [players, search, group, status, sort, groupPos, liveId]);
 
   return (
-    <ViewerShell auctionId={auctionId} active="players">
-      <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 md:mb-6">
+    <ViewerShell auctionId={auctionId} active="players" fitPhone>
+      <div className="mb-3 flex flex-shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1 md:mb-6">
         <h1 className="text-[22px] font-extrabold tracking-tight md:text-[28px]">
           Players
         </h1>
@@ -150,9 +150,9 @@ export const PlayerPool = () => {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[260px_minmax(0,1fr)] md:gap-7">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 md:grid md:flex-none md:grid-cols-[260px_minmax(0,1fr)] md:items-start md:gap-7">
         <aside
-          className="flex min-w-0 flex-col gap-3 md:sticky md:top-4 md:gap-6"
+          className="flex min-w-0 flex-shrink-0 flex-col gap-3 md:sticky md:top-4 md:gap-6"
           aria-label="Filters"
         >
           <label className="bbv-card flex min-h-[46px] items-center gap-2.5 rounded-2xl px-4 md:min-h-[50px]">
@@ -197,7 +197,7 @@ export const PlayerPool = () => {
               <span className="bbv-label w-12 flex-shrink-0 md:w-auto">
                 Group
               </span>
-              <div className="flex flex-wrap gap-2">
+              <div className="-mr-3 flex min-w-0 gap-2 overflow-x-auto pr-3 md:mr-0 md:flex-wrap md:overflow-visible md:pr-0">
                 <Chip on={group === "all"} onClick={() => setGroup("all")}>
                   All
                 </Chip>
@@ -232,7 +232,7 @@ export const PlayerPool = () => {
 
         {/* Phones: a simple list, one player per row */}
         <ul
-          className="bbv-card overflow-hidden rounded-[20px] md:hidden"
+          className="bbv-card bbv-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[20px] md:hidden"
           aria-label="Players"
         >
           {loading && (
