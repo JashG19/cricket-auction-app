@@ -206,3 +206,23 @@ export const getImagePath = (type, filename, playerName = "") => {
   if (!basePath) return null;
   return `${basePath}${filename}`;
 };
+
+/**
+ * Pictures worth fetching in the background on the live screens: every team
+ * logo first (few and shown all the time), then photos of players still to be
+ * auctioned, those never put up before ahead of those already marked unsold.
+ * Sold players and photos that don't exist are left out.
+ */
+export const getAuctionImagesToPreload = (teams = [], players = []) => {
+  const logos = (teams || []).map((team) =>
+    getImagePath("team-logo", team?.team_logo),
+  );
+  const photoOf = (player) =>
+    hasPlayerPhoto(player?.photo_url, player?.player_name)
+      ? getImagePath("player-photo", player?.photo_url, player?.player_name)
+      : null;
+  const notSold = (players || []).filter((player) => player && !player.soldTo);
+  const fresh = notSold.filter((player) => !player.unsold).map(photoOf);
+  const unsold = notSold.filter((player) => player.unsold).map(photoOf);
+  return [...new Set([...logos, ...fresh, ...unsold].filter(Boolean))];
+};

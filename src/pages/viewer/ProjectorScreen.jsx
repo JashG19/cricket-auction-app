@@ -8,6 +8,7 @@ import {
   createLookupMap,
   getImagePath,
   getPlayerPhotoPosition,
+  getAuctionImagesToPreload,
 } from "../../utils/dataTransformUtils";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
 import { PlayerStatsCard } from "../../components/PlayerStatsCard";
@@ -17,6 +18,8 @@ import { AUCTION_MODES } from "../../utils/auctionUtils";
 import confetti from "canvas-confetti";
 import pcLogo from "/images/PCL Logo.png";
 import { BrandLogo } from "../../components/BrandLogo";
+import { LiveImage } from "../../components/LiveImage";
+import { useImagePreload } from "../../hooks/useImagePreload";
 
 export const ProjectorScreen = () => {
   const { auctionId } = useParams();
@@ -81,6 +84,15 @@ export const ProjectorScreen = () => {
     "player-photo",
     currentPlayer?.photo_url,
     currentPlayer?.player_name,
+  );
+
+  // Fetch every team logo, then the photos of players still to be auctioned,
+  // in the background, so they appear at once when they come on screen
+  useImagePreload(
+    useMemo(
+      () => getAuctionImagesToPreload(teamsList, playersList),
+      [teamsList, playersList],
+    ),
   );
 
   const liveBid = Number(liveBidData ?? liveState?.bid ?? liveState?.currentBid ?? 0);
@@ -414,17 +426,12 @@ export const ProjectorScreen = () => {
                 </span>
               </div>
               {/* Photo overlay (if exists) */}
-              {currentPlayerPhoto && (
-                <img
-                  src={currentPlayerPhoto}
-                  alt={currentPlayer.player_name}
-                  style={{ objectPosition: getPlayerPhotoPosition(currentPlayerPhoto) }}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  onError={(e) => {
-                    e.target.style.display = "none";
-                  }}
-                />
-              )}
+              <LiveImage
+                src={currentPlayerPhoto}
+                alt={currentPlayer.player_name}
+                style={{ objectPosition: getPlayerPhotoPosition(currentPlayerPhoto) }}
+                className="absolute inset-0 w-full h-full object-cover"
+              />
 
               {/* Name Overlay at Bottom */}
               <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-6 sm:p-8">
@@ -473,19 +480,14 @@ export const ProjectorScreen = () => {
                   Sold To
                 </p>
                 <div className="flex items-center justify-center gap-4">
-                  {teamsById.get(String(currentPlayer.soldTo))?.team_logo && (
-                    <img
-                      src={getImagePath(
-                        "team-logo",
-                        teamsById.get(String(currentPlayer.soldTo)).team_logo,
-                      )}
-                      alt=""
-                      className="w-14 h-14 sm:w-16 sm:h-16 object-contain rounded-lg border-2 border-green-400/50"
-                      onError={(e) => {
-                        e.target.style.display = "none";
-                      }}
-                    />
-                  )}
+                  <LiveImage
+                    src={getImagePath(
+                      "team-logo",
+                      teamsById.get(String(currentPlayer.soldTo))?.team_logo,
+                    )}
+                    alt=""
+                    className="w-14 h-14 sm:w-16 sm:h-16 object-contain rounded-lg border-2 border-green-400/50"
+                  />
                   <p className="text-3xl sm:text-4xl font-bold text-green-400">
                     {teamsById.get(String(currentPlayer.soldTo))?.team_name ||
                       "Unknown"}
