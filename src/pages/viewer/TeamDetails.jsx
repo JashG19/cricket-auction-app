@@ -89,11 +89,6 @@ export const TeamDetails = () => {
     const max = Math.max(Number(g.max_per_team) || 0, have);
     return { g, have, max };
   });
-  const openSlots = Math.max(0, squadSize - squad.length);
-  const openText = byGroup
-    .filter((x) => x.max > x.have)
-    .map((x) => `${shortGroup(x.g.group_name)} ${x.max - x.have}`)
-    .join(", ");
 
   const pick = (id) => {
     const next = new URLSearchParams(params);
@@ -238,19 +233,13 @@ export const TeamDetails = () => {
               </td>
             </tr>
           ))}
-          {openSlots > 0 && (
-            <tr className="border-t border-dashed border-bb-line">
-              <td className="py-4 text-sm text-bb-faint">
-                {squad.length + 1 === squadSize
-                  ? squadSize
-                  : `${squad.length + 1}–${squadSize}`}
-              </td>
+          {squad.length === 0 && (
+            <tr>
               <td
-                colSpan={inline ? 3 : 4}
+                colSpan={inline ? 4 : 5}
                 className="py-4 text-sm text-bb-muted"
               >
-                {openSlots} open {openSlots === 1 ? "slot" : "slots"}
-                {openText ? ` · room left by group: ${openText}` : ""}
+                No players bought yet.
               </td>
             </tr>
           )}
