@@ -1,358 +1,210 @@
-import { useMemo, useCallback } from "react";
-import { BrandBar } from "../../components/BrandBar";
-import { useParams, Link } from "react-router-dom";
+import { useMemo } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useRealtimeData } from "../../hooks/useRealtimeData";
-import {
-  firebaseObjectToArray,
-  createLookupMap,
-  calculateSpentBudget,
-  getImagePath,
-  getPlayerPhotoPosition,
-} from "../../utils/dataTransformUtils";
+import { firebaseObjectToArray } from "../../utils/dataTransformUtils";
 import { ROUTES } from "../../constants/routes";
-import { IoArrowBack } from "react-icons/io5";
+import { ViewerShell } from "../../components/viewer/ViewerShell";
+import { PlayerPhoto, TeamBadge, rupees } from "../../components/viewer/ViewerBits";
+
+const squadIds = (team) =>
+  Array.isArray(team?.squad) ? team.squad : Object.values(team?.squad || {});
+
+const shortGroup = (name) => String(name || "–").replace(/^Group\s+/i, "");
+
+const Stat = ({ value, label }) => (
+  <span className="flex flex-col gap-0.5">
+    <span className="bbv-num text-[22px] tracking-tight">{value}</span>
+    <span className="text-[13px] text-bb-muted">{label}</span>
+  </span>
+);
 
 export const TeamDetails = () => {
   const { auctionId } = useParams();
+  const [params, setParams] = useSearchParams();
+  const base = `auctions/${auctionId}`;
+  const { data: teamsData, loading } = useRealtimeData(`${base}/teams`);
+  const { data: playersData } = useRealtimeData(`${base}/players`);
+  const { data: groupsData } = useRealtimeData(`${base}/groups`);
+  const { data: maxPlayers } = useRealtimeData(`${base}/max_players_per_team`);
 
-  // Real-time data
-  const {
-    data: auctionData,
-    loading: auctionLoading,
-    error: auctionError,
-  } = useRealtimeData(`auctions/${auctionId}`);
-  const { data: playersData } = useRealtimeData(
-    `auctions/${auctionId}/players`,
-  );
-  const { data: teamsData } = useRealtimeData(`auctions/${auctionId}/teams`);
-  const { data: groupsData } = useRealtimeData(`auctions/${auctionId}/groups`);
-
-  // Transform data with memoization
-  const playersList = useMemo(
-    () => firebaseObjectToArray(playersData),
-    [playersData],
-  );
-  const teamsList = useMemo(
-    () => firebaseObjectToArray(teamsData),
+  const teams = useMemo(
+    () =>
+      firebaseObjectToArray(teamsData).sort((a, b) =>
+        String(a.team_name || "").localeCompare(String(b.team_name || ""), undefined, { numeric: true }),
+      ),
     [teamsData],
   );
-  const groupsList = useMemo(
-    () => firebaseObjectToArray(groupsData),
+  const playersById = useMemo(
+    () => new Map(firebaseObjectToArray(playersData).map((p) => [String(p.id), p])),
+    [playersData],
+  );
+  const groups = useMemo(
+    () => firebaseObjectToArray(groupsData).sort((a, b) => (a.order || 0) - (b.order || 0)),
     [groupsData],
   );
+  const groupsById = useMemo(() => new Map(groups.map((g) => [String(g.id), g])), [groups]);
+  const groupSlots = groups.reduce((s, g) => s + (Number(g.max_per_team) || 0), 0);
+  const squadSize = Number(maxPlayers) || groupSlots || 9;
 
-  // Lookup maps for O(1) access
-  const groupsById = useMemo(() => createLookupMap(groupsList), [groupsList]);
+  const selectedId = params.get("team");
+  const team = teams.find((t) => String(t.id) === String(selectedId)) || teams[0] || null;
 
-  // Sort teams by spending (memoized)
-  const sortedTeams = useMemo(
+  const squad = useMemo(
     () =>
-      [...teamsList].sort(
-        (a, b) => calculateSpentBudget(b) - calculateSpentBudget(a),
-      ),
-    [teamsList],
+      squadIds(team)
+        .map((id) => playersById.get(String(id)))
+        .filter(Boolean),
+    [team, playersById],
   );
+  const spent = squad.reduce((s, p) => s + Number(p.soldPrice || 0), 0);
+  const left = Number(team?.budget_remaining || 0);
 
-  // Build a map from playerId -> player for O(1) squad lookups
-  const playersById = useMemo(
-    () => createLookupMap(playersList),
-    [playersList],
-  );
+  const byGroup = groups.map((g) => {
+    const have = squad.filter((p) => String(p.group_id) === String(g.id)).length;
+    const max = Math.max(Number(g.max_per_team) || 0, have);
+    return { g, have, max };
+  });
+  const openSlots = Math.max(0, squadSize - squad.length);
+  const openText = byGroup
+    .filter((x) => x.max > x.have)
+    .map((x) => `${shortGroup(x.g.group_name)} ${x.max - x.have}`)
+    .join(", ");
 
-  // Get squad for a team (uses map for O(1) lookups)
-  const getTeamSquad = useCallback(
-    (team) => {
-      if (!team.squad) return [];
-      return team.squad
-        .map((pid) => playersById.get(String(pid)))
-        .filter(Boolean)
-        .sort((a, b) => (b.soldPrice || 0) - (a.soldPrice || 0));
-    },
-    [playersById],
-  );
-
-  if (auctionLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-lightBg">
-        <div className="text-center">
-          <p className="text-xl text-textLight mb-4">Loading auction data...</p>
-          <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-primary mx-auto"></div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!auctionData || auctionError) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-lightBg">
-        <div className="text-center">
-          <p className="text-2xl font-bold text-primary mb-2">
-            Auction Not Found
-          </p>
-          <p className="text-textLight mb-6">
-            {auctionError ||
-              "This auction does not exist or may have been deleted."}
-          </p>
-          <Link to="/" className="btn btn-primary">
-            Back to Home
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const pick = (id) => {
+    const next = new URLSearchParams(params);
+    next.set("team", id);
+    setParams(next, { replace: true });
+  };
 
   return (
-    <div className="min-h-screen bg-lightBg p-3 sm:p-4 transition-colors">
-      <BrandBar className="-mx-3 -mt-3 sm:-mx-4 sm:-mt-4 mb-4" />
-      <div className="max-w-7xl mx-auto page-enter">
-        {/* Header */}
-        <div className="mb-4 sm:mb-6">
-          <Link
-            to={ROUTES.AUCTION_DASHBOARD(auctionId)}
-            className="inline-flex items-center gap-2 text-primary hover:text-accent mb-3"
-          >
-            <IoArrowBack size={20} /> Back to Dashboard
-          </Link>
-          <h1 className="text-2xl sm:text-4xl font-bold text-primary mb-1">
-            {auctionData?.name} - Team Details
-          </h1>
-          <p className="text-textLight text-sm">
-            Detailed squad information for all teams
-          </p>
-        </div>
+    <ViewerShell auctionId={auctionId} active="teams">
+      <div className="mb-6 flex flex-wrap items-baseline gap-3">
+        <h1 className="text-[28px] font-extrabold tracking-tight">Teams</h1>
+        <span className="text-[15px] text-bb-muted">{teams.length} teams · pick one to see its squad</span>
+      </div>
 
-        {/* Teams Grid */}
-        <div className="space-y-8">
-          {sortedTeams.map((team, idx) => {
-            const squad = getTeamSquad(team);
-            const spent = calculateSpentBudget(team);
-            const budgetTotal = Number(team.budget_total) || 0;
-            const budgetRemaining = Number(team.budget_remaining) || 0;
-            const spentPercent =
-              budgetTotal > 0 ? Math.min(100, (spent / budgetTotal) * 100) : 0;
-
+      <div className="grid grid-cols-[346px_minmax(0,1fr)] items-start gap-6">
+        <nav aria-label="Teams" className="bbv-card flex flex-col gap-1 rounded-[22px] p-2">
+          {loading && <p className="p-4 text-bb-muted">Loading teams…</p>}
+          {teams.map((t) => {
+            const on = team && String(t.id) === String(team.id);
+            const count = squadIds(t).length;
             return (
-              <div key={team.id} className="card card-hover">
-                {/* Team Header */}
-                <div className="border-b border-border pb-4 sm:pb-6 mb-4 sm:mb-6">
-                  <div className="flex justify-between items-start gap-4 mb-4">
-                    <div className="flex items-start gap-4 min-w-0">
-                      {team.team_logo && (
-                        <img
-                          src={getImagePath("team-logo", team.team_logo)}
-                          alt={team.team_name}
-                          className="w-16 h-16 sm:w-20 sm:h-20 object-contain rounded border border-border flex-shrink-0"
-                          onError={(e) => {
-                            e.target.style.display = "none";
-                          }}
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <h2 className="text-xl sm:text-3xl font-bold text-primary mb-1 sm:mb-2 truncate">
-                          #{idx + 1} {team.team_name}
-                        </h2>
-                        <p className="text-sm sm:text-lg text-textLight">
-                          Owner: {team.owner_name}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="bg-primary text-white text-xl sm:text-3xl px-3 sm:px-4 py-1 sm:py-2 rounded-lg font-bold flex-shrink-0">
-                      {squad.length}
-                    </span>
-                  </div>
-
-                  {/* Budget Info */}
-                  <div className="grid grid-cols-3 gap-3 sm:gap-4">
-                    <div>
-                      <p className="text-textLight text-xs sm:text-sm mb-1">
-                        Total Budget
-                      </p>
-                      <p className="text-lg sm:text-2xl font-bold text-text">
-                        ₹{budgetTotal.toLocaleString()}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-textLight text-xs sm:text-sm mb-1">
-                        Spent
-                      </p>
-                      <p className="text-lg sm:text-2xl font-bold text-secondary">
-                        ₹{spent.toLocaleString()}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-textLight text-xs sm:text-sm mb-1">
-                        Remaining
-                      </p>
-                      <p
-                        className={`text-lg sm:text-2xl font-bold ${budgetRemaining > 0 ? "text-success" : "text-danger"}`}
-                      >
-                        ₹{budgetRemaining.toLocaleString()}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Budget Progress Bar */}
-                  <div className="mt-4">
-                    <div className="flex justify-between text-sm mb-2">
-                      <span className="text-textLight">Budget Utilization</span>
-                      <span className="font-bold text-text">
-                        {spentPercent.toFixed(1)}%
-                      </span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-3">
-                      <div
-                        className="bg-gradient-to-r from-secondary to-accent h-3 rounded-full transition-all"
-                        style={{ width: `${spentPercent}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Squad Table */}
-                {squad.length === 0 ? (
-                  <p className="text-textLight text-center py-8">
-                    No players yet
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto -mx-4 sm:-mx-6 px-4 sm:px-6 pb-2">
-                    <table className="w-full min-w-[600px] table-improved">
-                      <thead>
-                        <tr className="border-b-2 border-border">
-                          <th className="text-left py-4 px-4 font-bold text-primary whitespace-nowrap">
-                            #
-                          </th>
-                          <th className="text-left py-4 px-4 font-bold text-primary whitespace-nowrap">
-                            Player Name
-                          </th>
-                          <th className="text-left py-4 px-4 font-bold text-primary whitespace-nowrap">
-                            Age
-                          </th>
-                          <th className="text-left py-4 px-4 font-bold text-primary whitespace-nowrap">
-                            Group
-                          </th>
-                          <th className="text-right py-4 px-4 font-bold text-primary whitespace-nowrap">
-                            Sold Price
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {squad.map((player, idx) => {
-                          const group = groupsById.get(String(player.group_id));
-                          const playerPhoto = getImagePath(
-                            "player-photo",
-                            player.photo_url,
-                            player.player_name,
-                          );
-                          return (
-                            <tr
-                              key={player.id}
-                              className="border-b border-border hover:bg-gray-50 transition"
-                            >
-                              <td className="py-4 px-4 text-textLight">
-                                {idx + 1}
-                              </td>
-                              <td className="py-4 px-4">
-                                <div className="flex items-center gap-3">
-                                  {playerPhoto && (
-                                    <img
-                                      src={playerPhoto}
-                                      alt={player.player_name}
-                                      style={{ objectPosition: getPlayerPhotoPosition(playerPhoto) }}
-                                      className="w-8 h-8 rounded-full object-cover"
-                                      onError={(e) => {
-                                        e.target.style.display = "none";
-                                      }}
-                                    />
-                                  )}
-                                  <span className="font-bold text-text">
-                                    {player.player_name}
-                                  </span>
-                                </div>
-                              </td>
-                              <td className="py-4 px-4 text-text">
-                                {player.age}
-                              </td>
-                              <td className="py-4 px-4">
-                                <span className="bg-secondary text-primary px-3 py-1 rounded-full text-xs font-bold">
-                                  {group?.group_name || "N/A"}
-                                </span>
-                              </td>
-                              <td className="py-4 px-4 text-right font-bold text-secondary">
-                                ₹{(player.soldPrice || 0).toLocaleString()}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                {/* Squad Stats */}
-                {squad.length > 0 && (
-                  <div className="mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-border">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-                      <div className="text-center">
-                        <p className="text-textLight text-xs sm:text-sm mb-1">
-                          Total Players
-                        </p>
-                        <p className="text-xl sm:text-2xl font-bold text-primary">
-                          {squad.length}
-                        </p>
-                      </div>
-                      <div className="text-center">
-                        <p className="text-textLight text-xs sm:text-sm mb-1">
-                          Average Price
-                        </p>
-                        <p className="text-xl sm:text-2xl font-bold text-accent">
-                          ₹
-                          {(
-                            squad.reduce(
-                              (sum, p) => sum + (p.soldPrice || 0),
-                              0,
-                            ) / squad.length
-                          ).toLocaleString()}
-                        </p>
-                      </div>
-                      <div className="text-center">
-                        <p className="text-textLight text-xs sm:text-sm mb-1">
-                          Total Spent on Squad
-                        </p>
-                        <p className="text-xl sm:text-2xl font-bold text-secondary">
-                          ₹
-                          {squad
-                            .reduce((sum, p) => sum + (p.soldPrice || 0), 0)
-                            .toLocaleString()}
-                        </p>
-                      </div>
-                      <div className="text-center">
-                        <p className="text-textLight text-xs sm:text-sm mb-1">
-                          Most Expensive
-                        </p>
-                        <p className="text-xs font-bold text-text">
-                          {(() => {
-                            const mostExpensive = squad.reduce(
-                              (max, player) =>
-                                (player.soldPrice || 0) > (max?.soldPrice || 0)
-                                  ? player
-                                  : max,
-                              null,
-                            );
-                            return mostExpensive
-                              ? `${mostExpensive.player_name} (₹${(mostExpensive.soldPrice || 0).toLocaleString()})`
-                              : "N/A";
-                          })()}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => pick(t.id)}
+                aria-current={on ? "true" : undefined}
+                className={`relative flex items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition ${
+                  on ? "bg-bb-surf2" : "hover:bg-white/[0.03]"
+                }`}
+              >
+                {on && <span className="absolute inset-y-2 left-0 w-0.5 rounded bg-bb-gold" aria-hidden="true" />}
+                <TeamBadge team={t} size={40} />
+                <span className="flex min-w-0 flex-grow flex-col">
+                  <span className="truncate text-[15px] font-bold">{t.team_name}</span>
+                  <span className="truncate text-[13px] text-bb-muted">
+                    {t.owner_name ? `${t.owner_name} · ` : ""}
+                    {count} of {squadSize}
+                  </span>
+                </span>
+                <span className="flex flex-col items-end">
+                  <span className="bbv-num text-[15px]">{rupees(t.budget_remaining)}</span>
+                  <span className="text-[11px] text-bb-faint">left</span>
+                </span>
+              </button>
             );
           })}
-        </div>
+        </nav>
+
+        {team ? (
+          <section aria-label={team.team_name} className="bbv-card flex flex-col gap-5 rounded-[28px] p-[26px]">
+            <div className="flex items-center gap-4">
+              <TeamBadge team={team} size={62} className="!rounded-2xl" />
+              <span className="flex min-w-0 flex-grow flex-col">
+                <h2 className="truncate text-[28px] font-extrabold tracking-tight">{team.team_name}</h2>
+                {team.owner_name && <span className="text-[15px] text-bb-muted">{team.owner_name}</span>}
+              </span>
+              <Link
+                to={ROUTES.TEAM_OWNER(auctionId, team.id)}
+                className="inline-flex min-h-[42px] items-center rounded-full border border-bb-line px-4 text-sm font-semibold text-bb-txt no-underline hover:border-white/20"
+              >
+                Owner view
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-4 gap-4 border-y border-bb-line py-5">
+              <Stat value={rupees(left)} label="Purse left" />
+              <Stat value={rupees(spent)} label="Spent" />
+              <Stat value={`${squad.length} / ${squadSize}`} label="Players" />
+              <Stat value={squad.length ? rupees(Math.round(spent / squad.length)) : "–"} label="Average price" />
+            </div>
+
+            {byGroup.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <span className="bbv-label">Squad slots by group</span>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  {byGroup.map(({ g, have, max }) => (
+                    <span key={g.id} className="flex items-center gap-2 text-xs text-bb-muted">
+                      {shortGroup(g.group_name)}
+                      <span className="flex gap-1" aria-label={`${have} of ${max} filled`}>
+                        {Array.from({ length: max }).map((_, i) => (
+                          <span
+                            key={i}
+                            className={`h-2 w-2 rounded-full ${i < have ? "bg-bb-gold" : "border border-bb-faint/60"}`}
+                          />
+                        ))}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-bb-line">
+                  {["#", "Player", "Group", "Role", "Price"].map((h, i) => (
+                    <th key={h} scope="col" className={`bbv-label py-2.5 font-bold ${i === 4 ? "text-right" : ""}`}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {squad.map((p, i) => (
+                  <tr key={p.id} className="border-t border-bb-line first:border-t-0">
+                    <td className="w-14 py-2.5 text-sm text-bb-faint">{i + 1}</td>
+                    <td className="py-2.5">
+                      <span className="flex items-center gap-3">
+                        <PlayerPhoto player={p} width={34} height={34} radius={999} />
+                        <span className="text-[15px] font-bold">{p.player_name}</span>
+                      </span>
+                    </td>
+                    <td className="text-[15px]">{shortGroup(groupsById.get(String(p.group_id))?.group_name)}</td>
+                    <td className="text-sm text-bb-muted">{p.stats?.profile?.playingRole || "–"}</td>
+                    <td className="bbv-num text-right text-[15px]">{rupees(p.soldPrice)}</td>
+                  </tr>
+                ))}
+                {openSlots > 0 && (
+                  <tr className="border-t border-dashed border-bb-line">
+                    <td className="py-4 text-sm text-bb-faint">
+                      {squad.length + 1 === squadSize ? squadSize : `${squad.length + 1}–${squadSize}`}
+                    </td>
+                    <td colSpan={4} className="py-4 text-sm text-bb-muted">
+                      {openSlots} open {openSlots === 1 ? "slot" : "slots"}
+                      {openText ? ` · room left by group: ${openText}` : ""}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </section>
+        ) : (
+          !loading && <p className="text-bb-muted">No teams yet.</p>
+        )}
       </div>
-    </div>
+    </ViewerShell>
   );
 };
 
