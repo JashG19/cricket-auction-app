@@ -15,7 +15,7 @@ html {
 }
 
 body {
-  font-family: "system-ui", "Avenir", "Helvetica", "Arial", sans-serif;
+  font-family: "Inter Variable", "Inter", "system-ui", "Avenir", "Helvetica", "Arial", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: #f8f9fa;
@@ -217,6 +217,77 @@ body {
   textarea {
     @apply transition-colors duration-200;
   }
+}
+
+/* ========== BidBlitz brand (from the BidBlitz trailer) ==========
+   Deep navy with a soft glow, gold accents, heavy tight headlines. */
+.bb-bg {
+  background-color: #0a1220;
+  background-image:
+    radial-gradient(55% 50% at 50% 62%, rgba(84, 112, 78, 0.34), transparent 72%),
+    radial-gradient(50% 55% at 0% 0%, rgba(30, 74, 102, 0.6), transparent 70%),
+    linear-gradient(160deg, #0f2233 0%, #0a1220 60%);
+  background-attachment: fixed;
+}
+.bb-wordmark {
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.bb-headline {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.bb-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+}
+.bb-gold {
+  color: #ffc107;
+  text-shadow: 0 0 28px rgba(255, 193, 7, 0.35);
+}
+.bb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: rgba(10, 18, 32, 0.85);
+  border: 1px solid rgba(255, 193, 7, 0.55);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+.bb-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.85rem;
+  background: #ffc107;
+  color: #0f2233;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  box-shadow: 0 10px 34px rgba(255, 193, 7, 0.28);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.bb-cta:hover {
+  background: #ffd54f;
+  transform: translateY(-1px);
+}
+.bb-panel {
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(6px);
+}
+.bb-header {
+  background: linear-gradient(90deg, rgba(15, 34, 51, 0.96), rgba(10, 18, 32, 0.96));
+  border-bottom: 1px solid rgba(255, 193, 7, 0.55);
+  backdrop-filter: blur(8px);
 }
 
 /* Projector "who can still bid" bar, built for a big LED wall.

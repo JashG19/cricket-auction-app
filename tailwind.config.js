@@ -8,6 +8,8 @@ export default {
         secondary: "#ffc107",
         accent: "#2c5aa0",
         darkBg: "#0F1419",
+        navy: "#0a1220",
+        ink: "#0f2233",
         lightBg: "#f8f9fa",
         text: "#1a1a1a",
         textLight: "#6b7280",
@@ -17,7 +19,7 @@ export default {
         warning: "#f59e0b",
       },
       fontFamily: {
-        sans: ["system-ui", "Avenir", "Helvetica", "Arial", "sans-serif"],
+        sans: ["Inter Variable", "Inter", "system-ui", "Avenir", "Helvetica", "Arial", "sans-serif"],
       },
       animation: {
         "pulse-bid": "pulse-bid 0.6s ease-in-out",

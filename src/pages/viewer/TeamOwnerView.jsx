@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { BrandBar } from "../../components/BrandBar";
 import { useParams, Link } from "react-router-dom";
 import { useRealtimeData } from "../../hooks/useRealtimeData";
 import { useAuctionConfig } from "../../hooks/useAuctionConfig";
@@ -454,7 +455,7 @@ export const TeamOwnerView = () => {
   // PIN entry screen
   if (!authenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary to-darkBg p-4">
+      <div className="min-h-screen flex items-center justify-center bb-bg p-4">
         <div className="bg-white rounded-lg shadow-2xl p-6 sm:p-8 max-w-sm w-full text-center">
           <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
             <IoLockClosed size={32} className="text-primary" />
@@ -534,6 +535,7 @@ export const TeamOwnerView = () => {
   // Authenticated team dashboard
   return (
     <div className="min-h-screen bg-lightBg p-3 sm:p-6 transition-colors">
+      <BrandBar className="-mx-3 -mt-3 sm:-mx-6 sm:-mt-6 mb-4" />
       <div className="max-w-4xl mx-auto page-enter">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">

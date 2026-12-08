@@ -1,11 +1,14 @@
+import { BrandLogo } from "./BrandLogo";
+
 export const Loading = ({ message = "Loading..." }) => {
   return (
-    <div className="flex items-center justify-center min-h-screen bg-lightBg">
+    <div className="flex items-center justify-center min-h-screen bb-bg">
       <div className="text-center">
-        <div className="inline-block">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-primary"></div>
+        <BrandLogo size="lg" className="mb-6" />
+        <div>
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-4 border-secondary"></div>
         </div>
-        <p className="mt-4 text-lg text-textLight">{message}</p>
+        <p className="mt-4 text-lg text-gray-300">{message}</p>
       </div>
     </div>
   );

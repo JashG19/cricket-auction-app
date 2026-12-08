@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { BrandBar } from "../../components/BrandBar";
 import { useParams, Link } from "react-router-dom";
 import { useRealtimeData } from "../../hooks/useRealtimeData";
 import {
@@ -111,6 +112,7 @@ export const PlayerPool = () => {
   if (auctionLoading) {
     return (
       <div className="min-h-screen bg-lightBg p-3 sm:p-4 transition-colors">
+      <BrandBar className="-mx-3 -mt-3 sm:-mx-4 sm:-mt-4 mb-4" />
         <div className="max-w-7xl mx-auto">
           <div className="mb-6">
             <div className="skeleton h-6 w-32 mb-3"></div>
@@ -166,6 +168,7 @@ export const PlayerPool = () => {
 
   return (
     <div className="min-h-screen bg-lightBg p-3 sm:p-4 transition-colors">
+      <BrandBar className="-mx-3 -mt-3 sm:-mx-4 sm:-mt-4 mb-4" />
       <div className="max-w-7xl mx-auto page-enter">
         {/* Header */}
         <div className="mb-4 sm:mb-6">

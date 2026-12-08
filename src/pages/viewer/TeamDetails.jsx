@@ -1,4 +1,5 @@
 import { useMemo, useCallback } from "react";
+import { BrandBar } from "../../components/BrandBar";
 import { useParams, Link } from "react-router-dom";
 import { useRealtimeData } from "../../hooks/useRealtimeData";
 import {
@@ -102,6 +103,7 @@ export const TeamDetails = () => {
 
   return (
     <div className="min-h-screen bg-lightBg p-3 sm:p-4 transition-colors">
+      <BrandBar className="-mx-3 -mt-3 sm:-mx-4 sm:-mt-4 mb-4" />
       <div className="max-w-7xl mx-auto page-enter">
         {/* Header */}
         <div className="mb-4 sm:mb-6">

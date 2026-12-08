@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../components/Toast";
 import { ROUTES } from "../constants/routes";
+import { BrandLogo } from "../components/BrandLogo";
 
 export const LoginPage = () => {
   const [email, setEmail] = useState("");
@@ -28,12 +29,15 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary to-darkBg flex items-center justify-center px-4">
-      <div className="bg-white rounded-lg shadow-2xl p-8 max-w-md w-full animate-fade-in-up">
-        <h1 className="text-3xl font-bold text-primary text-center mb-2">
-          Cricket Auction
+    <div className="min-h-screen bb-bg flex flex-col items-center justify-center gap-8 px-4 py-10">
+      <BrandLogo size="lg" />
+      <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full animate-fade-in-up">
+        <h1 className="text-3xl bb-headline text-ink text-center mb-2">
+          Admin Login
         </h1>
-        <p className="text-textLight text-center mb-6">Admin Login</p>
+        <p className="text-textLight text-center mb-6">
+          Run your league&apos;s auction
+        </p>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Email Field */}
@@ -68,7 +72,7 @@ export const LoginPage = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-primary hover:bg-accent text-white font-bold py-2 px-4 rounded-lg transition disabled:opacity-50"
+            className="w-full bb-cta py-3 px-4 disabled:opacity-50"
           >
             {loading ? "Logging in..." : "Login"}
           </button>

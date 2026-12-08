@@ -257,9 +257,9 @@ export const ProjectorScreen = () => {
 
   // Full-screen dark background
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0a1628] to-[#0F1419] flex flex-col items-center justify-center relative overflow-hidden">
+    <div className="min-h-screen bb-bg flex flex-col items-center justify-center relative overflow-hidden">
       {/* Auction Name - Top Bar */}
-      <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-primary/90 to-[#0a1628]/90 backdrop-blur-md px-6 py-4 flex items-center justify-between z-10 border-b-2 border-secondary/60">
+      <div className="absolute top-0 left-0 right-0 bb-header !border-b-2 px-6 py-4 flex items-center justify-between z-10">
         {/* PCL Branding */}
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 bg-white rounded-lg p-1.5 shadow-lg">
