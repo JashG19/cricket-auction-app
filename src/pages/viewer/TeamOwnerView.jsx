@@ -600,9 +600,6 @@ export const TeamOwnerView = () => {
 
   // Authenticated team dashboard
   const opportunities = teamInsights?.groupOpportunities || [];
-  const stillNeeds = opportunities
-    .filter((o) => o.needed > 0)
-    .map((o) => `${o.needed} from ${o.group}`);
   const maxBidAmount = liveMaxBid?.status === "ok" ? Number(liveMaxBid.maxBid) || 0 : null;
   const maxBidNote = !liveMaxBid
     ? null
@@ -692,9 +689,6 @@ export const TeamOwnerView = () => {
                   </span>
                 ))}
               </div>
-              <span className="text-[13px] text-bb-muted">
-                {stillNeeds.length ? `Still needs ${stillNeeds.join(", ")}` : "All group minimums are filled."}
-              </span>
             </div>
           )}
         </aside>

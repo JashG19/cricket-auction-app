@@ -89,11 +89,6 @@ export const TeamDetails = () => {
     const max = Math.max(Number(g.max_per_team) || 0, have);
     return { g, have, max };
   });
-  const openSlots = Math.max(0, squadSize - squad.length);
-  const openText = byGroup
-    .filter((x) => x.max > x.have)
-    .map((x) => `${shortGroup(x.g.group_name)} ${x.max - x.have}`)
-    .join(", ");
 
   const pick = (id) => {
     const next = new URLSearchParams(params);
@@ -238,19 +233,13 @@ export const TeamDetails = () => {
               </td>
             </tr>
           ))}
-          {openSlots > 0 && (
-            <tr className="border-t border-dashed border-bb-line">
-              <td className="py-4 text-sm text-bb-faint">
-                {squad.length + 1 === squadSize
-                  ? squadSize
-                  : `${squad.length + 1}–${squadSize}`}
-              </td>
+          {squad.length === 0 && (
+            <tr>
               <td
-                colSpan={inline ? 3 : 4}
+                colSpan={inline ? 4 : 5}
                 className="py-4 text-sm text-bb-muted"
               >
-                {openSlots} open {openSlots === 1 ? "slot" : "slots"}
-                {openText ? ` · room left by group: ${openText}` : ""}
+                No players bought yet.
               </td>
             </tr>
           )}
@@ -260,7 +249,7 @@ export const TeamDetails = () => {
   );
 
   return (
-    <ViewerShell auctionId={auctionId} active="teams">
+    <ViewerShell auctionId={auctionId} active="teams" fitDesktop>
       <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 md:mb-6">
         <h1 className="text-[22px] font-extrabold tracking-tight md:text-[28px]">
           Teams
@@ -270,10 +259,10 @@ export const TeamDetails = () => {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[346px_minmax(0,1fr)]">
+      <div className="bbv-fd-fill grid grid-cols-1 items-start gap-6 md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[346px_minmax(0,1fr)]">
         <nav
           aria-label="Teams"
-          className="bbv-card flex flex-col gap-1 rounded-[22px] p-2"
+          className="bbv-card bbv-fd-scroll bbv-scroll flex flex-col gap-1 rounded-[22px] p-2"
         >
           {loading && <p className="p-4 text-bb-muted">Loading teams…</p>}
           {teams.map((t) => {
@@ -326,7 +315,7 @@ export const TeamDetails = () => {
           })}
         </nav>
 
-        <div className="hidden min-w-0 md:block">
+        <div className="bbv-fd-scroll bbv-scroll hidden min-w-0 rounded-[28px] md:block">
           {team
             ? renderPanel(false)
             : !loading && <p className="text-bb-muted">No teams yet.</p>}
