@@ -421,43 +421,57 @@ export const AuctionDashboard = () => {
               link="Team details"
               to={ROUTES.TEAM_DETAILS(auctionId)}
             />
-            {purses.map((t, i) => {
-              const total = Number(t.budget_total) || 0;
-              const left = Number(t.budget_remaining) || 0;
-              const pct =
-                total > 0
-                  ? Math.max(0, Math.min(100, (left / total) * 100))
-                  : 0;
-              const count = Array.isArray(t.squad)
-                ? t.squad.length
-                : Object.keys(t.squad || {}).length;
-              return (
-                <div
-                  key={t.id}
-                  className={`grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_92px_38px] items-center gap-3 py-[7px] ${i ? "border-t border-bb-line" : ""}`}
-                >
-                  <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold">
-                    <TeamBadge team={t} size={22} />
-                    <span className="truncate">{t.team_name}</span>
-                  </span>
-                  <span
-                    className="flex h-1 rounded-full bg-bb-surf2"
-                    aria-hidden="true"
+            {/* Scrolls inside the card too, so a long team list never pushes the page down. */}
+            <div
+              className="bbv-scroll -mr-3 overflow-y-auto pr-3"
+              style={{
+                maxHeight: "clamp(150px, calc((100vh - 220px) * 0.40), 400px)",
+              }}
+              tabIndex={purses.length > 6 ? 0 : undefined}
+              aria-label={
+                purses.length > 6
+                  ? "Purse left, scroll for more teams"
+                  : undefined
+              }
+            >
+              {purses.map((t, i) => {
+                const total = Number(t.budget_total) || 0;
+                const left = Number(t.budget_remaining) || 0;
+                const pct =
+                  total > 0
+                    ? Math.max(0, Math.min(100, (left / total) * 100))
+                    : 0;
+                const count = Array.isArray(t.squad)
+                  ? t.squad.length
+                  : Object.keys(t.squad || {}).length;
+                return (
+                  <div
+                    key={t.id}
+                    className={`grid grid-cols-[minmax(0,130px)_minmax(0,1fr)_92px_38px] items-center gap-3 py-[7px] ${i ? "border-t border-bb-line" : ""}`}
                   >
+                    <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold">
+                      <TeamBadge team={t} size={22} />
+                      <span className="truncate">{t.team_name}</span>
+                    </span>
                     <span
-                      className="rounded-full bg-bb-txt/50"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </span>
-                  <span className="bbv-num text-right text-[13px]">
-                    {rupees(left)}
-                  </span>
-                  <span className="text-right text-xs text-bb-muted">
-                    {count}/{squadSize}
-                  </span>
-                </div>
-              );
-            })}
+                      className="flex h-1 rounded-full bg-bb-surf2"
+                      aria-hidden="true"
+                    >
+                      <span
+                        className="rounded-full bg-bb-txt/50"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </span>
+                    <span className="bbv-num text-right text-[13px]">
+                      {rupees(left)}
+                    </span>
+                    <span className="text-right text-xs text-bb-muted">
+                      {count}/{squadSize}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </section>
         </div>
       </div>
