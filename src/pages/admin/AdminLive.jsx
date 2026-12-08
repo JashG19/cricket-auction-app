@@ -52,6 +52,7 @@ import { useSound } from "../../hooks/useSound";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
 import { PlayerStatsCard } from "../../components/PlayerStatsCard";
 import { PlayerSearch } from "../../components/PlayerSearch";
+import { LiveImage } from "../../components/LiveImage";
 import { IoAlertCircle } from "react-icons/io5";
 import confetti from "canvas-confetti";
 
@@ -1226,17 +1227,12 @@ export const AdminLive = () => {
                     </span>
                   </div>
                   {/* Photo overlay (if exists) */}
-                  {currentPlayerPhoto && (
-                    <img
-                      src={currentPlayerPhoto}
-                      alt={currentPlayer.player_name}
-                      style={{ objectPosition: getPlayerPhotoPosition(currentPlayerPhoto) }}
-                      className="absolute inset-0 w-full h-full object-cover"
-                      onError={(e) => {
-                        e.target.style.display = "none";
-                      }}
-                    />
-                  )}
+                  <LiveImage
+                    src={currentPlayerPhoto}
+                    alt={currentPlayer.player_name}
+                    style={{ objectPosition: getPlayerPhotoPosition(currentPlayerPhoto) }}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
                   {/* Gradient overlay with name */}
                   <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 sm:p-4">
                     <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-white mb-0.5">

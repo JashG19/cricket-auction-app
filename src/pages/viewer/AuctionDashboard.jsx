@@ -8,7 +8,10 @@ import {
   calculateSpentBudget,
   getImagePath,
   getPlayerPhotoPosition,
+  getAuctionImagesToPreload,
 } from "../../utils/dataTransformUtils";
+import { LiveImage } from "../../components/LiveImage";
+import { useImagePreload } from "../../hooks/useImagePreload";
 import { ROUTES } from "../../constants/routes";
 import { IoArrowBack, IoClose } from "react-icons/io5";
 import { LiveBidAmount } from "../../components/LiveBidAmount";
@@ -81,6 +84,12 @@ export const AuctionDashboard = () => {
     "player-photo",
     currentPlayer?.photo_url,
     currentPlayer?.player_name,
+  );
+
+  // Team logos are few and shown everywhere, so fetch them all up front.
+  // (Player photos are not preloaded here: viewers are often on mobile data.)
+  useImagePreload(
+    useMemo(() => getAuctionImagesToPreload(teamsList, []), [teamsList]),
   );
 
   // Live bid from admin's real-time state
@@ -201,23 +210,18 @@ export const AuctionDashboard = () => {
               <div className="bg-white rounded-lg shadow-lg overflow-hidden card-hover">
                 {/* Hero Player Photo */}
                 <div className="relative w-full h-56 sm:h-72 lg:h-80">
-                  {currentPlayerPhoto ? (
-                    <img
-                      src={currentPlayerPhoto}
-                      alt={currentPlayer.player_name}
-                      style={{ objectPosition: getPlayerPhotoPosition(currentPlayerPhoto) }}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.target.style.display = "none";
-                      }}
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-                      <span className="text-6xl sm:text-7xl font-bold text-white/30">
-                        {currentPlayer.player_name?.charAt(0)}
-                      </span>
-                    </div>
-                  )}
+                  {/* Initial shows until the photo has loaded, or if there is none */}
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+                    <span className="text-6xl sm:text-7xl font-bold text-white/30">
+                      {currentPlayer.player_name?.charAt(0)}
+                    </span>
+                  </div>
+                  <LiveImage
+                    src={currentPlayerPhoto}
+                    alt={currentPlayer.player_name}
+                    style={{ objectPosition: getPlayerPhotoPosition(currentPlayerPhoto) }}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
                   {/* Gradient overlay with name */}
                   <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 sm:p-5">
                     <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white mb-1">
