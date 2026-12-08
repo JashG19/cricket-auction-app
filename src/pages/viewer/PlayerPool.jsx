@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { IoSearch } from "react-icons/io5";
+import { IoClose, IoOptionsOutline, IoSearch } from "react-icons/io5";
 import { useRealtimeData } from "../../hooks/useRealtimeData";
 import { firebaseObjectToArray } from "../../utils/dataTransformUtils";
 import { ViewerShell } from "../../components/viewer/ViewerShell";
@@ -49,6 +49,8 @@ export const PlayerPool = () => {
   const [search, setSearch] = useState("");
   const [group, setGroup] = useState("all");
   const [sort, setSort] = useState("group");
+  // Phones: group and sort live in a bottom sheet behind a Filters button
+  const [sheetOpen, setSheetOpen] = useState(false);
   const status = STATUSES.some((s) => s.key === params.get("status"))
     ? params.get("status")
     : "all";
@@ -138,13 +140,47 @@ export const PlayerPool = () => {
     return sorted;
   }, [players, search, group, status, sort, groupPos, liveId]);
 
+  // Same pickers on desktop (sidebar) and phones (bottom sheet)
+  const groupPicker = groups.length > 0 && (
+    <div className="flex flex-col gap-2">
+      <span className="bbv-label">Group</span>
+      <div className="flex flex-wrap gap-2">
+        <Chip on={group === "all"} onClick={() => setGroup("all")}>
+          All
+        </Chip>
+        {groups.map((g) => (
+          <Chip
+            key={g.id}
+            on={String(group) === String(g.id)}
+            onClick={() => setGroup(g.id)}
+          >
+            {String(g.group_name || "").replace(/^Group\s+/i, "")}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  );
+  const sortPicker = (
+    <div className="flex flex-col gap-2">
+      <span className="bbv-label">Sort by</span>
+      <div className="flex flex-wrap gap-2">
+        {SORTS.map((s) => (
+          <Chip key={s.key} on={sort === s.key} onClick={() => setSort(s.key)}>
+            {s.label}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  );
+  const activeExtras = (group !== "all" ? 1 : 0) + (sort !== "group" ? 1 : 0);
+
   return (
     <ViewerShell auctionId={auctionId} active="players" fitPhone>
-      <div className="mb-3 flex flex-shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1 md:mb-6">
-        <h1 className="text-[22px] font-extrabold tracking-tight md:text-[28px]">
+      <div className="mb-2.5 flex flex-shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1 md:mb-6">
+        <h1 className="text-[20px] font-extrabold tracking-tight md:text-[28px]">
           Players
         </h1>
-        <span className="text-[13px] text-bb-muted md:text-[15px]">
+        <span className="text-xs text-bb-muted md:text-[15px]">
           {counts.all} in the pool · {counts.sold} sold · {counts.pending}{" "}
           available
         </span>
@@ -152,20 +188,42 @@ export const PlayerPool = () => {
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 md:grid md:flex-none md:grid-cols-[260px_minmax(0,1fr)] md:items-start md:gap-7">
         <aside
-          className="flex min-w-0 flex-shrink-0 flex-col gap-3 md:sticky md:top-4 md:gap-6"
+          className="flex min-w-0 flex-shrink-0 flex-col gap-2.5 md:sticky md:top-4 md:gap-6"
           aria-label="Filters"
         >
-          <label className="bbv-card flex min-h-[46px] items-center gap-2.5 rounded-2xl px-4 md:min-h-[50px]">
-            <IoSearch size={18} className="text-bb-muted" aria-hidden="true" />
-            <span className="sr-only">Search players</span>
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search players"
-              className="w-full bg-transparent text-[15px] text-bb-txt placeholder:text-bb-faint focus:outline-none"
-            />
-          </label>
+          <div className="flex gap-2">
+            <label className="bbv-card flex min-h-[44px] flex-1 items-center gap-2.5 rounded-2xl px-3.5 md:min-h-[50px] md:px-4">
+              <IoSearch
+                size={18}
+                className="text-bb-muted"
+                aria-hidden="true"
+              />
+              <span className="sr-only">Search players</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search players"
+                className="w-full bg-transparent text-base text-bb-txt placeholder:text-bb-faint focus:outline-none md:text-[15px]"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              aria-label={`Group and sort${activeExtras ? `, ${activeExtras} changed` : ""}`}
+              className={`bbv-card relative flex min-h-[44px] items-center gap-1.5 rounded-2xl px-3.5 text-sm font-semibold md:hidden ${
+                activeExtras ? "!border-bb-gold/60 text-bb-gold" : "text-bb-txt"
+              }`}
+            >
+              <IoOptionsOutline size={18} aria-hidden="true" />
+              Filter
+              {activeExtras > 0 && (
+                <span className="bbv-num flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-bb-gold px-1 text-[10px] text-bb-ink">
+                  {activeExtras}
+                </span>
+              )}
+            </button>
+          </div>
 
           <div className="flex flex-col gap-2">
             <span className="bbv-label max-md:sr-only">Status</span>
@@ -177,14 +235,14 @@ export const PlayerPool = () => {
                   type="button"
                   onClick={() => setStatus(s.key)}
                   aria-pressed={status === s.key}
-                  className={`flex min-h-[40px] flex-shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-full border px-3.5 text-sm transition md:min-h-[42px] md:rounded-xl md:border-0 md:px-3 md:text-[15px] ${
+                  className={`flex min-h-[36px] flex-shrink-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] transition md:min-h-[42px] md:rounded-xl md:border-0 md:px-3 md:text-[15px] ${
                     status === s.key
                       ? "border-bb-gold/50 bg-bb-surf2 font-bold text-bb-txt"
                       : "border-bb-line text-bb-muted hover:text-bb-txt"
                   }`}
                 >
                   {s.label}
-                  <span className="bbv-num text-[13px] text-bb-muted">
+                  <span className="bbv-num text-xs text-bb-muted md:text-[13px]">
                     {counts[s.key]}
                   </span>
                 </button>
@@ -192,41 +250,9 @@ export const PlayerPool = () => {
             </div>
           </div>
 
-          {groups.length > 0 && (
-            <div className="flex items-center gap-3 md:flex-col md:items-start md:gap-2">
-              <span className="bbv-label w-12 flex-shrink-0 md:w-auto">
-                Group
-              </span>
-              <div className="-mr-3 flex min-w-0 gap-2 overflow-x-auto pr-3 md:mr-0 md:flex-wrap md:overflow-visible md:pr-0">
-                <Chip on={group === "all"} onClick={() => setGroup("all")}>
-                  All
-                </Chip>
-                {groups.map((g) => (
-                  <Chip
-                    key={g.id}
-                    on={String(group) === String(g.id)}
-                    onClick={() => setGroup(g.id)}
-                  >
-                    {String(g.group_name || "").replace(/^Group\s+/i, "")}
-                  </Chip>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center gap-3 md:flex-col md:items-start md:gap-2">
-            <span className="bbv-label w-12 flex-shrink-0 md:w-auto">Sort</span>
-            <div className="flex flex-wrap gap-2">
-              {SORTS.map((s) => (
-                <Chip
-                  key={s.key}
-                  on={sort === s.key}
-                  onClick={() => setSort(s.key)}
-                >
-                  {s.label}
-                </Chip>
-              ))}
-            </div>
+          <div className="hidden flex-col gap-6 md:flex">
+            {groupPicker}
+            {sortPicker}
           </div>
         </aside>
 
@@ -408,6 +434,60 @@ export const PlayerPool = () => {
           </table>
         </div>
       </div>
+      {/* Phones: group and sort in a bottom sheet */}
+      {sheetOpen && (
+        <div
+          className="fixed inset-0 z-40 flex flex-col justify-end md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Group and sort"
+        >
+          <button
+            type="button"
+            aria-label="Close"
+            className="absolute inset-0 bg-black/60"
+            onClick={() => setSheetOpen(false)}
+          />
+          <div className="relative flex flex-col gap-5 rounded-t-[24px] border-t border-bb-line bg-bb-surf px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
+            <span
+              className="mx-auto h-1 w-10 rounded-full bg-white/15"
+              aria-hidden="true"
+            />
+            <div className="flex items-center justify-between">
+              <span className="text-base font-bold">Group and sort</span>
+              <button
+                type="button"
+                onClick={() => setSheetOpen(false)}
+                aria-label="Close"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-bb-line text-bb-muted"
+              >
+                <IoClose size={18} />
+              </button>
+            </div>
+            {groupPicker}
+            {sortPicker}
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setGroup("all");
+                  setSort("group");
+                }}
+                className="min-h-[48px] flex-1 rounded-2xl border border-bb-line text-[15px] font-semibold text-bb-txt"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setSheetOpen(false)}
+                className="bbv-btn-gold min-h-[48px] flex-[2] rounded-2xl text-[15px]"
+              >
+                Show {rows.length} players
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </ViewerShell>
   );
 };
