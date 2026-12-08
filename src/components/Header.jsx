@@ -3,6 +3,7 @@ import { IoSettings } from "react-icons/io5";
 import { useAuth } from "../hooks/useAuth";
 import { ROUTES } from "../constants/routes";
 import pcLogo from "/PCL_Logo.png";
+import { BrandLogo } from "./BrandLogo";
 
 export const Header = ({ showBranding = true }) => {
   const { user, isAdmin, loading } = useAuth();
@@ -29,6 +30,10 @@ export const Header = ({ showBranding = true }) => {
               </p>
             </div>
           )}
+          {/* BidBlitz app branding, next to the league branding */}
+          <span className="hidden sm:block h-10 w-px bg-white/20" aria-hidden="true" />
+          <BrandLogo size="md" className="hidden sm:inline-flex" />
+          <BrandLogo size="sm" showWordmark={false} className="sm:hidden" />
         </Link>
 
         {/* Right side - User Info */}

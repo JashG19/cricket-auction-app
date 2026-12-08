@@ -16,6 +16,7 @@ import { getTeamBidLimits } from "../../utils/bidLimits";
 import { AUCTION_MODES } from "../../utils/auctionUtils";
 import confetti from "canvas-confetti";
 import pcLogo from "/images/PCL Logo.png";
+import { BrandLogo } from "../../components/BrandLogo";
 
 export const ProjectorScreen = () => {
   const { auctionId } = useParams();
@@ -276,6 +277,9 @@ export const ProjectorScreen = () => {
               {auctionData?.name || "Cricket Auction"}
             </h1>
           </div>
+          {/* BidBlitz branding: large and high-contrast for the LED wall */}
+          <span className="h-12 w-0.5 bg-white/25 mx-2" aria-hidden="true" />
+          <BrandLogo size="xl" />
         </div>
 
         {/* Status Badges + Team Balances Button */}
