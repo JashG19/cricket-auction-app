@@ -21,6 +21,8 @@ import {
   IoStatsChart,
   IoList,
   IoDocumentText,
+  IoClose,
+  IoOptionsOutline,
 } from "react-icons/io5";
 import {
   generateTeamInsights,
@@ -31,6 +33,15 @@ import { ViewerShell, lastTeamKey } from "../../components/viewer/ViewerShell";
 import { PlayerPhoto, TeamBadge, UnsoldTag, rupees } from "../../components/viewer/ViewerBits";
 import { AuctionRules } from "../../components/AuctionRules";
 import { describeAuctionOrder, AUCTION_MODES } from "../../utils/auctionUtils";
+
+const WISHLIST_STATUSES = [
+  { key: "all", label: "All" },
+  { key: "pending", label: "Available" },
+  { key: "sold", label: "Sold" },
+  { key: "unsold", label: "Unsold" },
+];
+const groupLabel = (group) =>
+  group?.group_name ? `Group ${String(group.group_name).replace(/^Group\s+/i, "")}` : null;
 
 // Tab definitions
 const TABS = [
@@ -58,6 +69,8 @@ export const TeamOwnerView = () => {
   // Wishlist filter state
   const [wishlistFilter, setWishlistFilter] = useState("all");
   const [wishlistGroupFilter, setWishlistGroupFilter] = useState("all");
+  const [wishlistSearch, setWishlistSearch] = useState("");
+  const [wishlistSheetOpen, setWishlistSheetOpen] = useState(false);
 
   // Sale notification popup state
   const [saleNotification, setSaleNotification] = useState(null);
@@ -309,7 +322,10 @@ export const TeamOwnerView = () => {
   // Wishlist filtered candidates
   const wishlistCandidates = useMemo(() => playersList, [playersList]);
   const filteredWishlistCandidates = useMemo(() => {
+    const q = wishlistSearch.trim().toLowerCase();
     return wishlistCandidates.filter((player) => {
+      if (q && !String(player.player_name || "").toLowerCase().includes(q))
+        return false;
       if (wishlistFilter !== "all" && getPlayerStatus(player) !== wishlistFilter)
         return false;
       if (
@@ -319,7 +335,60 @@ export const TeamOwnerView = () => {
         return false;
       return true;
     });
-  }, [wishlistCandidates, wishlistFilter, wishlistGroupFilter]);
+  }, [wishlistCandidates, wishlistFilter, wishlistGroupFilter, wishlistSearch]);
+  // Counts for the status chips (follow the search and group, not the status)
+  const wishlistStatusCounts = useMemo(() => {
+    const q = wishlistSearch.trim().toLowerCase();
+    const counts = { all: 0, pending: 0, sold: 0, unsold: 0 };
+    wishlistCandidates.forEach((player) => {
+      if (q && !String(player.player_name || "").toLowerCase().includes(q)) return;
+      if (
+        wishlistGroupFilter !== "all" &&
+        String(player.group_id) !== String(wishlistGroupFilter)
+      )
+        return;
+      counts.all += 1;
+      counts[getPlayerStatus(player)] += 1;
+    });
+    return counts;
+  }, [wishlistCandidates, wishlistGroupFilter, wishlistSearch]);
+  // Group chips: inline on desktop, in the Filter sheet on phones
+  const wishlistChipClass = (on) =>
+    `min-h-[38px] rounded-full border px-3.5 text-sm font-semibold transition ${
+      on
+        ? "border-bb-gold/60 bg-bb-gold/10 text-bb-gold"
+        : "border-bb-line bg-transparent text-bb-txt hover:border-white/20"
+    }`;
+  const wishlistGroupPicker = groupsList.length > 0 && (
+    <div className="flex flex-col gap-2">
+      <span className="bbv-label">Group</span>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setWishlistGroupFilter("all")}
+          aria-pressed={wishlistGroupFilter === "all"}
+          className={wishlistChipClass(wishlistGroupFilter === "all")}
+        >
+          All
+        </button>
+        {[...groupsList]
+          .sort((a, b) => (a.order || 0) - (b.order || 0))
+          .map((group) => (
+            <button
+              key={group.id}
+              type="button"
+              onClick={() => setWishlistGroupFilter(group.id)}
+              aria-pressed={String(wishlistGroupFilter) === String(group.id)}
+              className={wishlistChipClass(
+                String(wishlistGroupFilter) === String(group.id),
+              )}
+            >
+              {String(group.group_name || "").replace(/^Group\s+/i, "")}
+            </button>
+          ))}
+      </div>
+    </div>
+  );
 
   // All Players tab filtered list
   const filteredAllPlayers = useMemo(() => {
@@ -991,8 +1060,8 @@ export const TeamOwnerView = () => {
         {activeTab === "wishlist" && (
           <div className="animate-fade-in-up">
             <div className="card mb-6">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-                <div>
+              <div className="mb-3 flex items-start justify-between gap-3">
+                <div className="min-w-0">
                   <h2 className="text-xl sm:text-2xl font-bold text-primary">
                     Private Wishlist ({wishlistSet.size})
                   </h2>
@@ -1004,167 +1073,219 @@ export const TeamOwnerView = () => {
                   type="button"
                   onClick={handleClearWishlist}
                   disabled={wishlistSet.size === 0}
-                  className="btn btn-sm btn-danger self-start sm:self-auto disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="min-h-[36px] flex-shrink-0 rounded-full border border-bb-line px-3 text-[13px] font-semibold text-bb-muted transition hover:text-bb-txt disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Clear Wishlist
+                  Clear all
                 </button>
               </div>
 
-              {/* Wishlisted Players Grid */}
+              {/* Wishlisted players: one compact row each */}
               {wishlistPlayers.length > 0 && (
-                <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <ul className="mb-4 grid grid-cols-1 gap-x-6 md:grid-cols-2" aria-label="Your wishlist">
                   {wishlistPlayers.map((player) => {
                     const group = groupsById.get(String(player.group_id));
-                    const isSoldElsewhere =
-                      player.soldTo && String(player.soldTo) !== String(teamId);
                     const isSoldToMe =
                       player.soldTo && String(player.soldTo) === String(teamId);
                     const soldTeamName = getSoldTeamName(player);
                     return (
-                      <div
+                      <li
                         key={`wish-${player.id}`}
-                        className="border border-border rounded-lg p-3 bg-rose-50/60"
+                        className="flex items-center gap-3 border-t border-bb-line py-2.5 first:border-t-0 md:[&:nth-child(2)]:border-t-0"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="font-semibold text-text truncate">
+                        <PlayerPhoto player={player} width={36} height={36} radius={999} />
+                        <span className="flex min-w-0 flex-grow flex-col">
+                          <span className="truncate text-[15px] font-bold text-bb-txt">
                             {player.player_name}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => handleToggleWishlist(player.id)}
-                            className="p-1 rounded-full hover:scale-105 transition"
-                            title="Remove from wishlist"
-                          >
-                            <IoHeart className="text-danger" size={16} />
-                          </button>
-                        </div>
-                        <p className="text-xs text-textLight mt-1">
-                          {group?.group_name || "N/A"} | Age: {player.age || "N/A"}
-                        </p>
-                        {isSoldElsewhere && (
-                          <p className="text-xs text-danger mt-1 font-semibold">
-                            Sold to {soldTeamName} — ₹{(player.soldPrice || 0).toLocaleString()}
-                          </p>
-                        )}
-                        {isSoldToMe && (
-                          <p className="text-xs text-success mt-1 font-semibold">
-                            ✓ In your squad — ₹{(player.soldPrice || 0).toLocaleString()}
-                          </p>
-                        )}
-                        {player.unsold && !player.soldTo && (
-                          <p className="text-xs text-red-500 mt-1 font-semibold">
-                            Unsold
-                          </p>
-                        )}
-                      </div>
+                          </span>
+                          <span className="truncate text-xs text-bb-muted">
+                            {[groupLabel(group), player.age ? `Age ${player.age}` : null]
+                              .filter(Boolean)
+                              .join(" · ")}
+                            {player.soldTo &&
+                              (isSoldToMe
+                                ? ` · In your squad ${rupees(player.soldPrice)}`
+                                : ` · Sold to ${soldTeamName} ${rupees(player.soldPrice)}`)}
+                          </span>
+                        </span>
+                        {player.unsold && !player.soldTo && <UnsoldTag />}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleWishlist(player.id)}
+                          aria-label="Remove from wishlist"
+                          title="Remove from wishlist"
+                          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-bb-line"
+                        >
+                          <IoHeart className="text-bb-gold" size={16} />
+                        </button>
+                      </li>
                     );
                   })}
-                </div>
+                </ul>
               )}
 
               {/* Browse all to add to wishlist */}
               <div className="border-t border-border pt-4">
                 <p className="text-sm font-semibold text-text mb-3">
-                  Browse players to add to wishlist
+                  Add players to your wishlist
                 </p>
-                {/* Status filters */}
-                <div className="mb-2 flex flex-wrap gap-2">
-                  {["all", "pending", "sold", "unsold"].map((filterKey) => (
+
+                {/* Search + (phones) Filter button on one row */}
+                <div className="mb-2.5 flex gap-2">
+                  <label className="flex min-h-[44px] flex-1 items-center gap-2.5 rounded-2xl border border-bb-line bg-bb-surf2 px-3.5">
+                    <IoSearch size={18} className="text-bb-muted" aria-hidden="true" />
+                    <span className="sr-only">Search players</span>
+                    <input
+                      type="search"
+                      value={wishlistSearch}
+                      onChange={(e) => setWishlistSearch(e.target.value)}
+                      placeholder="Search players"
+                      className="w-full bg-transparent text-base text-bb-txt placeholder:text-bb-faint focus:outline-none md:text-[15px]"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setWishlistSheetOpen(true)}
+                    aria-label={`Group${wishlistGroupFilter !== "all" ? ", 1 changed" : ""}`}
+                    className={`relative flex min-h-[44px] items-center gap-1.5 rounded-2xl border bg-bb-surf2 px-3.5 text-sm font-semibold md:hidden ${
+                      wishlistGroupFilter !== "all"
+                        ? "border-bb-gold/60 text-bb-gold"
+                        : "border-bb-line text-bb-txt"
+                    }`}
+                  >
+                    <IoOptionsOutline size={18} aria-hidden="true" />
+                    Filter
+                    {wishlistGroupFilter !== "all" && (
+                      <span className="bbv-num flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-bb-gold px-1 text-[10px] text-bb-ink">
+                        1
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                {/* Status: one row of chips you can swipe */}
+                <div className="-mx-1 mb-2.5 flex gap-2 overflow-x-auto px-1">
+                  {WISHLIST_STATUSES.map((s) => (
                     <button
-                      key={filterKey}
+                      key={s.key}
                       type="button"
-                      onClick={() => setWishlistFilter(filterKey)}
-                      className={`btn btn-sm ${
-                        wishlistFilter === filterKey ? "btn-primary" : "btn-secondary"
+                      onClick={() => setWishlistFilter(s.key)}
+                      aria-pressed={wishlistFilter === s.key}
+                      className={`flex min-h-[36px] flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] transition ${
+                        wishlistFilter === s.key
+                          ? "border-bb-gold/50 bg-bb-surf2 font-bold text-bb-txt"
+                          : "border-bb-line text-bb-muted hover:text-bb-txt"
                       }`}
                     >
-                      {filterKey.charAt(0).toUpperCase() + filterKey.slice(1)}
+                      {s.label}
+                      <span className="bbv-num text-xs text-bb-muted">
+                        {wishlistStatusCounts[s.key]}
+                      </span>
                     </button>
                   ))}
                 </div>
-                {/* Group filters */}
-                <div className="mb-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setWishlistGroupFilter("all")}
-                    className={`btn btn-sm ${
-                      wishlistGroupFilter === "all" ? "btn-primary" : "btn-secondary"
-                    }`}
-                  >
-                    All Groups
-                  </button>
-                  {[...groupsList]
-                    .sort((a, b) => (a.order || 0) - (b.order || 0))
-                    .map((group) => (
-                      <button
-                        key={group.id}
-                        type="button"
-                        onClick={() => setWishlistGroupFilter(group.id)}
-                        className={`btn btn-sm ${
-                          wishlistGroupFilter === group.id
-                            ? "btn-primary"
-                            : "btn-secondary"
-                        }`}
-                      >
-                        {group.group_name}
-                      </button>
-                    ))}
-                </div>
 
-                <div className="max-h-72 overflow-y-auto border border-border rounded-lg">
+                {/* Desktop: group chips inline. Phones: in the Filter sheet. */}
+                <div className="mb-3 hidden md:block">{wishlistGroupPicker}</div>
+
+                <div className="max-h-[26rem] overflow-y-auto overscroll-contain rounded-2xl border border-bb-line">
                   {filteredWishlistCandidates.length === 0 ? (
                     <p className="text-textLight text-sm p-4">
-                      No players in this filter.
+                      No players match.
                     </p>
                   ) : (
-                    <div className="divide-y divide-border">
+                    <ul className="divide-y divide-border" aria-label="Players to add">
                       {filteredWishlistCandidates.map((player) => {
                         const group = groupsById.get(String(player.group_id));
                         const isWishlisted = wishlistSet.has(String(player.id));
                         return (
-                          <div
+                          <li
                             key={`candidate-${player.id}`}
-                            className="flex items-center justify-between gap-3 p-3 hover:bg-gray-50"
+                            className="flex items-center gap-3 px-3 py-2.5"
                           >
-                            <div className="min-w-0">
-                              <p className="font-semibold text-text truncate">
+                            <PlayerPhoto player={player} width={36} height={36} radius={999} />
+                            <div className="min-w-0 flex-grow">
+                              <p className="truncate text-[15px] font-semibold text-text">
                                 {player.player_name}
                               </p>
-                              <p className="text-xs text-textLight">
-                                {group?.group_name || "N/A"} | Age:{" "}
-                                {player.age || "N/A"}
-                              </p>
-                              <div className="mt-1">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-textLight">
+                                <span>
+                                  {[groupLabel(group), player.age ? `Age ${player.age}` : null]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </span>
                                 <StatusBadge player={player} />
                               </div>
                             </div>
                             <button
                               type="button"
                               onClick={() => handleToggleWishlist(player.id)}
-                              className="p-2 rounded-full border border-border hover:scale-105 transition flex-shrink-0"
-                              title={
-                                isWishlisted
-                                  ? "Remove from wishlist"
-                                  : "Add to wishlist"
-                              }
+                              aria-pressed={isWishlisted}
+                              aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+                              title={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+                              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-bb-line"
                             >
                               {isWishlisted ? (
-                                <IoHeart className="text-danger" size={18} />
+                                <IoHeart className="text-bb-gold" size={16} />
                               ) : (
-                                <IoHeartOutline
-                                  className="text-textLight"
-                                  size={18}
-                                />
+                                <IoHeartOutline className="text-bb-muted" size={16} />
                               )}
                             </button>
-                          </div>
+                          </li>
                         );
                       })}
-                    </div>
+                    </ul>
                   )}
                 </div>
               </div>
             </div>
+
+            {/* Phones: group filter in a bottom sheet */}
+            {wishlistSheetOpen && (
+              <div
+                className="fixed inset-0 z-40 flex flex-col justify-end md:hidden"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Filter by group"
+              >
+                <button
+                  type="button"
+                  aria-label="Close"
+                  className="absolute inset-0 bg-black/60"
+                  onClick={() => setWishlistSheetOpen(false)}
+                />
+                <div className="relative flex flex-col gap-5 rounded-t-[24px] border-t border-bb-line bg-bb-surf px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
+                  <span className="mx-auto h-1 w-10 rounded-full bg-white/15" aria-hidden="true" />
+                  <div className="flex items-center justify-between">
+                    <span className="text-base font-bold">Filter by group</span>
+                    <button
+                      type="button"
+                      onClick={() => setWishlistSheetOpen(false)}
+                      aria-label="Close"
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-bb-line text-bb-muted"
+                    >
+                      <IoClose size={18} />
+                    </button>
+                  </div>
+                  {wishlistGroupPicker}
+                  <div className="flex gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setWishlistGroupFilter("all")}
+                      className="min-h-[48px] flex-1 rounded-2xl border border-bb-line text-[15px] font-semibold text-bb-txt"
+                    >
+                      Reset
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWishlistSheetOpen(false)}
+                      className="bbv-btn-gold min-h-[48px] flex-[2] rounded-2xl text-[15px]"
+                    >
+                      Show {filteredWishlistCandidates.length} players
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
