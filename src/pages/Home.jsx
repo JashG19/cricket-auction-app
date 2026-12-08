@@ -1,324 +1,318 @@
 import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import {
+  IoArrowForward,
+  IoCalendarOutline,
+  IoChevronForward,
+  IoLockClosedOutline,
+  IoTrophyOutline,
+  IoSettingsOutline,
+} from "react-icons/io5";
 import { useAuth } from "../hooks/useAuth";
 import { useRealtimeData } from "../hooks/useRealtimeData";
-import {
-  firebaseObjectToArray,
-  getImagePath,
-} from "../utils/dataTransformUtils";
+import { firebaseObjectToArray } from "../utils/dataTransformUtils";
 import { ROUTES } from "../constants/routes";
-import { Header } from "../components/Header";
 import { BrandLogo } from "../components/BrandLogo";
-import { IoPlay, IoCheckmarkCircle, IoTime, IoSettings } from "react-icons/io5";
+import { LivePill, PlayerPhoto, rupees, rupeesShort } from "../components/viewer/ViewerBits";
 
-const countOf = (obj) =>
-  obj && typeof obj === "object" ? Object.keys(obj).length : 0;
+const countOf = (obj) => (obj && typeof obj === "object" ? Object.keys(obj).length : 0);
 
-// "108 players · 12 teams · Purse: ₹6,000"
-const auctionFacts = (auction) => {
-  const facts = [];
-  const players = countOf(auction.players);
-  const teams = countOf(auction.teams);
-  if (players) facts.push(`${players} players`);
-  if (teams) facts.push(`${teams} teams`);
-  if (auction.purse_size)
-    facts.push(`Purse: ₹${Number(auction.purse_size).toLocaleString()}`);
-  return facts.join(" · ");
+const DAY = 24 * 60 * 60 * 1000;
+
+const startOfDay = (d) => {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  return x;
 };
 
-export const Home = () => {
-  const navigate = useNavigate();
-  const { isAdmin } = useAuth();
-  const { data: auctionsData } = useRealtimeData("auctions");
+/** Whole days from today until the auction date (0 = today), or null. */
+export const daysUntil = (date, now = new Date()) => {
+  if (!date) return null;
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return null;
+  return Math.round((startOfDay(d) - startOfDay(now)) / DAY);
+};
 
-  const auctionsList = useMemo(
+const formatDate = (date) => {
+  if (!date) return null;
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+};
+
+const isLiveAuction = (a) => Boolean(a.live_state) && !a.live_state.isComplete;
+const isFinished = (a) => Boolean(a.live_state?.isComplete);
+
+/**
+ * Picks what the home page features:
+ * a live auction first, then the next upcoming one, then the latest finished one.
+ */
+export const pickFeatured = (auctions, now = new Date()) => {
+  const live = auctions.filter(isLiveAuction);
+  if (live.length) return { kind: "live", auction: live[0] };
+  const upcoming = auctions
+    .filter((a) => !a.live_state)
+    .sort((a, b) => {
+      const da = daysUntil(a.date, now);
+      const dbb = daysUntil(b.date, now);
+      const ka = da == null || da < 0 ? Infinity : da;
+      const kb = dbb == null || dbb < 0 ? Infinity : dbb;
+      if (ka !== kb) return ka - kb;
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+  if (upcoming.length) return { kind: "upcoming", auction: upcoming[0] };
+  const done = auctions.filter(isFinished);
+  if (done.length) return { kind: "finished", auction: done[0] };
+  return { kind: "none", auction: null };
+};
+
+const Stat = ({ value, label }) => (
+  <span className="flex flex-col gap-0.5">
+    <span className="bbv-num text-xl">{value}</span>
+    <span className="text-xs text-bb-muted">{label}</span>
+  </span>
+);
+
+const GoldButton = ({ to, children }) => (
+  <Link
+    to={to}
+    className="bbv-btn-gold flex min-h-[54px] items-center justify-center gap-2 rounded-2xl text-base no-underline transition hover:brightness-105"
+  >
+    {children} <IoArrowForward size={18} aria-hidden="true" />
+  </Link>
+);
+
+const LiveCard = ({ auction }) => {
+  const live = auction.live_state || {};
+  const players = auction.players || {};
+  const player =
+    live.currentPlayerId != null && players[live.currentPlayerId]
+      ? players[live.currentPlayerId]
+      : null;
+  const group = player ? auction.groups?.[player.group_id] : null;
+  const bid = Number(live.bid ?? live.currentBid ?? 0);
+  const list = Object.values(players);
+  const sold = list.filter((p) => p.soldTo).length;
+  const unsold = list.filter((p) => p.unsold && !p.soldTo).length;
+  const spent = Object.values(auction.teams || {}).reduce(
+    (s, t) => s + Math.max(0, Number(t.budget_total || 0) - Number(t.budget_remaining || 0)),
+    0,
+  );
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <LivePill label={live.isPaused ? "PAUSED" : "LIVE"} />
+        <span className="text-[13px] text-bb-muted">
+          {countOf(auction.teams)} teams · {list.length} players
+        </span>
+      </div>
+      <h2 className="text-[26px] font-extrabold tracking-tight">{auction.name}</h2>
+      <div className="flex items-center gap-4 rounded-[18px] border border-bb-line bg-[rgba(7,9,15,0.55)] p-3.5">
+        <PlayerPhoto player={player} width={60} height={70} radius={14} />
+        <span className="flex min-w-0 flex-grow flex-col gap-0.5">
+          <span className="bbv-label">On the block</span>
+          <span className="truncate text-lg font-bold">
+            {player ? player.player_name : "Next player coming up"}
+          </span>
+          {group?.group_name && <span className="text-[13px] text-bb-muted">{group.group_name}</span>}
+        </span>
+        {player && <span className="bbv-num bbv-goldtxt text-4xl tracking-tight">{rupees(bid)}</span>}
+      </div>
+      <div className="flex gap-8">
+        <Stat value={sold} label="Sold" />
+        <Stat value={Math.max(0, list.length - sold - unsold)} label="Still to go" />
+        <Stat value={rupeesShort(spent)} label="Spent so far" />
+      </div>
+      <GoldButton to={ROUTES.AUCTION_DASHBOARD(auction.id)}>Watch live</GoldButton>
+    </>
+  );
+};
+
+const UpcomingCard = ({ auction }) => {
+  const days = daysUntil(auction.date);
+  const when = formatDate(auction.date);
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-bb-surf2 px-2.5 py-1 text-[11px] font-bold tracking-[0.1em]">
+          <IoCalendarOutline size={13} aria-hidden="true" /> NEXT AUCTION
+        </span>
+        <span className="text-[13px] text-bb-muted">
+          {countOf(auction.teams)} teams · {countOf(auction.players)} players
+        </span>
+      </div>
+      <h2 className="text-[26px] font-extrabold tracking-tight">{auction.name}</h2>
+      <div className="flex items-center justify-between gap-4 rounded-[18px] border border-bb-line bg-[rgba(7,9,15,0.55)] px-[18px] py-4">
+        <span className="flex flex-col gap-0.5">
+          <span className="bbv-label">Starts</span>
+          <span className="text-lg font-bold">{when || "Date to be announced"}</span>
+        </span>
+        {days != null && days >= 0 && (
+          <span className="flex flex-col items-center gap-0.5">
+            <span className="bbv-num bbv-goldtxt text-3xl tracking-tight">{days === 0 ? "Today" : days}</span>
+            {days > 0 && <span className="text-[11px] text-bb-muted">{days === 1 ? "day to go" : "days to go"}</span>}
+          </span>
+        )}
+      </div>
+      <p className="text-sm leading-relaxed text-bb-muted">
+        The player list and teams are already up. This card turns into the live bid as soon as the
+        auction starts.
+      </p>
+      <GoldButton to={ROUTES.PLAYER_POOL(auction.id)}>See the players</GoldButton>
+    </>
+  );
+};
+
+const FinishedCard = ({ auction }) => {
+  const list = Object.values(auction.players || {});
+  const sold = list.filter((p) => p.soldTo).length;
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-bb-surf2 px-2.5 py-1 text-[11px] font-bold tracking-[0.1em]">
+          <IoTrophyOutline size={13} aria-hidden="true" /> LATEST RESULTS
+        </span>
+        <span className="text-[13px] text-bb-muted">{countOf(auction.teams)} teams</span>
+      </div>
+      <h2 className="text-[26px] font-extrabold tracking-tight">{auction.name}</h2>
+      <p className="text-sm leading-relaxed text-bb-muted">
+        This auction is finished. {sold} players were bought. See every team&apos;s final squad.
+      </p>
+      <GoldButton to={ROUTES.TEAM_DETAILS(auction.id)}>See final squads</GoldButton>
+    </>
+  );
+};
+
+const AuctionRow = ({ auction }) => {
+  const finished = isFinished(auction);
+  const live = isLiveAuction(auction);
+  const when = formatDate(auction.date);
+  const sub = live
+    ? "Live now"
+    : finished
+      ? "Finished · see squads and results"
+      : `Coming up${when ? ` · ${when}` : ""}`;
+  return (
+    <Link
+      to={finished ? ROUTES.TEAM_DETAILS(auction.id) : ROUTES.AUCTION_DASHBOARD(auction.id)}
+      className="bbv-card flex min-w-0 flex-1 basis-[300px] items-center gap-3.5 rounded-[18px] px-[18px] py-4 text-bb-txt no-underline transition hover:border-white/15"
+    >
+      <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[13px] bg-bb-surf2 text-bb-muted">
+        {finished ? <IoTrophyOutline size={20} /> : <IoCalendarOutline size={20} />}
+      </span>
+      <span className="flex min-w-0 flex-grow flex-col gap-0.5">
+        <span className="truncate text-[15px] font-bold">{auction.name}</span>
+        <span className="text-[13px] text-bb-muted">{sub}</span>
+      </span>
+      <IoChevronForward size={18} className="text-bb-faint" aria-hidden="true" />
+    </Link>
+  );
+};
+
+const QuickLink = ({ to, children }) => (
+  <Link
+    to={to}
+    className="bbv-card inline-flex min-h-[48px] items-center gap-2 rounded-[14px] px-[22px] text-[15px] font-semibold text-bb-txt no-underline transition hover:border-white/15"
+  >
+    {children}
+  </Link>
+);
+
+export const Home = () => {
+  const { isAdmin, loading: authLoading } = useAuth();
+  const { data: auctionsData, loading } = useRealtimeData("auctions");
+
+  const auctions = useMemo(
     () =>
-      firebaseObjectToArray(auctionsData).sort(
-        (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-      ),
+      firebaseObjectToArray(auctionsData)
+        .filter((a) => !a.hidden_from_live)
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)),
     [auctionsData],
   );
 
-  const visibleAuctions = auctionsList.filter((a) => !a.hidden_from_live);
-
-  // Separate live, completed, and upcoming auctions
-  const liveAuctions = visibleAuctions.filter(
-    (a) => a.live_state && !a.live_state.isComplete,
-  );
-  const completedAuctions = visibleAuctions.filter(
-    (a) => a.live_state?.isComplete,
-  );
-  const upcomingAuctions = visibleAuctions.filter((a) => !a.live_state);
-
-  const handleAdminClick = () => {
-    if (isAdmin) {
-      navigate(ROUTES.ADMIN_SETUP);
-    } else {
-      navigate(ROUTES.LOGIN);
-    }
-  };
-
-  const hasLive = liveAuctions.length > 0;
+  const featured = useMemo(() => pickFeatured(auctions), [auctions]);
+  const others = auctions.filter((a) => a.id !== featured.auction?.id).slice(0, 3);
+  const fa = featured.auction;
+  const finished = featured.kind === "finished";
 
   return (
-    <div className="min-h-screen bb-bg flex flex-col">
-      {/* Header */}
-      <Header showBranding={true} />
-
-      <div className="flex-1 w-full max-w-6xl mx-auto px-4 py-8 sm:py-14 page-enter">
-        {/* Hero: brand on the left, what is live on the right */}
-        <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 items-center mb-12">
-          <div>
-            <p className="bb-eyebrow mb-5">
-              A <span className="text-secondary">Jash</span> ×{" "}
-              <span className="text-secondary">Tej</span> production
-            </p>
-            <BrandLogo size="hero" stacked />
-            <p className="mt-5 text-2xl sm:text-3xl bb-headline text-white/90 max-w-md">
-              Live cricket player auctions on every screen.
-            </p>
-            {isAdmin && (
-              <button
-                onClick={handleAdminClick}
-                className="mt-6 inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white font-semibold py-2 px-4 rounded-full transition text-sm border border-white/20"
-              >
-                <IoSettings size={16} />
-                Admin Panel
-              </button>
-            )}
-          </div>
-
-          <div>
-            {/* Live Auctions - PRIMARY FOCUS */}
-            {hasLive && (
-              <>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-2.5 h-2.5 bg-green-500 rounded-full animate-pulse"></div>
-                  <h2 className="text-xl sm:text-2xl bb-headline text-white">
-                    Live Auctions
-                  </h2>
-                </div>
-                <div className="grid gap-4">
-                  {liveAuctions.map((auction) => (
-                    <div
-                      key={auction.id}
-                      onClick={() =>
-                        navigate(ROUTES.AUCTION_DASHBOARD(auction.id))
-                      }
-                      className="bg-gradient-to-r from-green-500/15 to-green-900/15 backdrop-blur-sm border border-green-500/40 rounded-2xl p-4 sm:p-5 cursor-pointer hover:border-green-400 hover:-translate-y-0.5 transition-all duration-200"
-                    >
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-4 min-w-0">
-                          {auction.logo && (
-                            <img
-                              src={getImagePath("auction-logo", auction.logo)}
-                              alt={auction.name}
-                              className="w-14 h-14 object-contain rounded-xl bg-white/10 p-2 flex-shrink-0"
-                              onError={(e) => (e.target.style.display = "none")}
-                            />
-                          )}
-                          <div className="min-w-0">
-                            <h3 className="text-lg sm:text-2xl font-extrabold tracking-tight text-white truncate">
-                              {auction.name}
-                            </h3>
-                            <p className="text-green-200/90 text-xs sm:text-sm">
-                              {auctionFacts(auction) ||
-                                (auction.date
-                                  ? new Date(auction.date).toLocaleDateString()
-                                  : "")}
-                            </p>
-                            {auction.live_state?.currentPlayerId && (
-                              <p className="text-white/70 text-xs mt-1">
-                                Current Bid: ₹
-                                {(
-                                  auction.live_state.bid ??
-                                  auction.live_state.currentBid ??
-                                  0
-                                ).toLocaleString()}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        <button className="flex items-center gap-2 bg-green-500 hover:bg-green-400 text-white font-bold py-2.5 px-4 sm:px-5 rounded-lg transition flex-shrink-0 whitespace-nowrap text-sm sm:text-base">
-                          <IoPlay size={18} />
-                          Watch Live
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {/* Nothing live: show what is coming up here instead */}
-            {!hasLive && upcomingAuctions.length > 0 && (
-              <UpcomingList auctions={upcomingAuctions} navigate={navigate} />
-            )}
-
-            {/* No Auctions State */}
-            {visibleAuctions.length === 0 && (
-              <div className="bb-panel text-center py-10 px-6">
-                <div className="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <IoTime size={32} className="text-gray-400" />
-                </div>
-                <p className="text-gray-300 text-lg mb-4">
-                  No auctions available yet
-                </p>
-                {isAdmin && (
-                  <button
-                    onClick={handleAdminClick}
-                    className="bb-cta py-3 px-6"
-                  >
-                    Create Your First Auction
-                  </button>
+    <div className="bbv flex flex-col bg-[radial-gradient(45%_45%_at_15%_18%,rgba(242,182,48,0.08),rgba(242,182,48,0)_70%),radial-gradient(50%_50%_at_80%_30%,rgba(242,182,48,0.06),rgba(242,182,48,0)_70%)]">
+      <main className="mx-auto flex w-full max-w-[1280px] flex-grow flex-col justify-between gap-10 px-8 pb-10 pt-12">
+        <div className="flex flex-grow flex-wrap items-center gap-14">
+          <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-9">
+            <Link to={ROUTES.HOME} aria-label="BidBlitz home" className="self-start no-underline">
+              <BrandLogo size="hero" />
+            </Link>
+            <div className="flex flex-col gap-3.5">
+              <h1 className="bbv-num text-5xl leading-[1.08] tracking-[-0.04em]">Every bid, live.</h1>
+              <p className="max-w-[460px] text-[17px] leading-relaxed text-bb-muted">
+                Follow the auction as it happens: the player on the block, the bid, who bought whom
+                and every team&apos;s purse.
+              </p>
+            </div>
+            {fa && (
+              <div className="flex flex-wrap gap-3">
+                <QuickLink to={ROUTES.PLAYER_POOL(fa.id)}>Players</QuickLink>
+                <QuickLink to={ROUTES.TEAM_DETAILS(fa.id)}>Teams</QuickLink>
+                {!finished && (
+                  <QuickLink to={ROUTES.TEAM_PICKER(fa.id)}>
+                    <IoLockClosedOutline size={18} aria-hidden="true" /> Team owner
+                  </QuickLink>
                 )}
               </div>
             )}
           </div>
+
+          <section
+            aria-label={fa ? fa.name : "No auctions yet"}
+            className={`flex min-w-0 flex-[1_1_540px] flex-col gap-[18px] rounded-[28px] p-[26px] ${
+              featured.kind === "live" ? "bbv-livecard" : "bbv-card"
+            }`}
+          >
+            {loading ? (
+              <p className="py-16 text-center text-bb-muted">Loading auctions…</p>
+            ) : featured.kind === "live" ? (
+              <LiveCard auction={fa} />
+            ) : featured.kind === "upcoming" ? (
+              <UpcomingCard auction={fa} />
+            ) : finished ? (
+              <FinishedCard auction={fa} />
+            ) : (
+              <div className="flex flex-col gap-2 py-10 text-center">
+                <h2 className="text-2xl font-extrabold">No auctions yet</h2>
+                <p className="text-sm text-bb-muted">When an auction is set up, it will show here.</p>
+              </div>
+            )}
+          </section>
         </div>
 
-        {/* Upcoming auctions sit below when something is live */}
-        {hasLive && upcomingAuctions.length > 0 && (
-          <div className="mb-8">
-            <UpcomingList auctions={upcomingAuctions} navigate={navigate} />
-          </div>
-        )}
-
-        {/* Completed Auctions */}
-        {completedAuctions.length > 0 && (
-          <div className="mb-8">
-            <div className="flex items-center gap-3 mb-4">
-              <IoCheckmarkCircle size={22} className="text-gray-400" />
-              <h2 className="text-lg sm:text-xl bb-headline text-gray-300">
-                Completed Auctions
-              </h2>
-            </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {completedAuctions.map((auction) => (
-                <div
-                  key={auction.id}
-                  onClick={() => navigate(ROUTES.AUCTION_DASHBOARD(auction.id))}
-                  className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-3 cursor-pointer hover:bg-white/10 transition-all duration-200"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <h4 className="text-base font-semibold text-gray-200 truncate">
-                        {auction.name}
-                      </h4>
-                      <p className="text-gray-500 text-xs">
-                        {auction.date
-                          ? new Date(auction.date).toLocaleDateString()
-                          : ""}
-                      </p>
-                    </div>
-                    <span className="bg-white/10 border border-white/15 text-white text-xs px-2.5 py-1 rounded-full font-semibold flex-shrink-0">
-                      Results
-                    </span>
-                  </div>
-                </div>
+        {others.length > 0 && (
+          <div className="flex flex-col gap-3.5">
+            <span className="bbv-label">More auctions</span>
+            <div className="flex flex-wrap gap-3.5">
+              {others.map((a) => (
+                <AuctionRow key={a.id} auction={a} />
               ))}
             </div>
           </div>
         )}
-
-        {/* What BidBlitz does - only when nothing is live */}
-        {!hasLive && (
-          <div className="grid sm:grid-cols-3 gap-4 sm:gap-5 mt-4">
-            <div className="bb-panel p-5">
-              <h4 className="text-lg bb-headline text-white mb-2">
-                Big screen. <span className="text-secondary">Real stats.</span>
-              </h4>
-              <p className="text-gray-300 text-sm">
-                A projector view built for the LED wall, with each player&apos;s
-                career numbers beside the live bid.
-              </p>
-            </div>
-            <div className="bb-panel p-5">
-              <h4 className="text-lg bb-headline text-white mb-2">
-                Every team&apos;s <span className="text-secondary">bid limit</span>,
-                live.
-              </h4>
-              <p className="text-gray-300 text-sm">
-                Budgets, squads and who can still bid update on every screen
-                the second a player is sold.
-              </p>
-            </div>
-            <div className="bb-panel p-5">
-              <h4 className="text-lg bb-headline text-white mb-2">
-                A <span className="text-secondary">war room</span> in every
-                pocket.
-              </h4>
-              <p className="text-gray-300 text-sm">
-                Owners follow budget, squad, max bid and wishlist from their
-                phone.
-              </p>
-            </div>
-          </div>
+      </main>
+      <footer className="flex h-12 flex-shrink-0 items-center justify-center gap-4 border-t border-bb-line text-[13px] text-bb-faint">
+        <span>
+          Built by <span className="mx-1 font-bold text-bb-gold">Jash &amp; Tej</span>
+        </span>
+        {!authLoading && (
+          <Link
+            to={isAdmin ? ROUTES.ADMIN_SETUP : ROUTES.LOGIN}
+            className="inline-flex items-center gap-1 text-bb-faint no-underline hover:text-bb-txt"
+          >
+            <IoSettingsOutline size={13} aria-hidden="true" />
+            {isAdmin ? "Admin panel" : "Admin login"}
+          </Link>
         )}
-      </div>
-
-      {/* Footer */}
-      <footer className="py-6 px-4 flex justify-center">
-        <p className="bb-pill px-5 py-2 text-xs sm:text-sm text-white">
-          <span className="bb-eyebrow !text-[0.65rem]">Built by</span>
-          <span className="font-extrabold">
-            <span className="text-secondary">Jash</span> &amp;{" "}
-            <span className="text-secondary">Tej</span>
-          </span>
-          <span className="bb-eyebrow !text-[0.65rem] hidden sm:inline">
-            · Partnership not out
-          </span>
-        </p>
       </footer>
     </div>
   );
 };
-
-const UpcomingList = ({ auctions, navigate }) => (
-  <>
-    <div className="flex items-center gap-3 mb-4">
-      <IoTime size={22} className="text-secondary" />
-      <h2 className="text-xl sm:text-2xl bb-headline text-white">
-        Upcoming Auctions
-      </h2>
-    </div>
-    <div className="grid gap-3">
-      {auctions.map((auction) => (
-        <div
-          key={auction.id}
-          onClick={() => navigate(ROUTES.AUCTION_DASHBOARD(auction.id))}
-          className="bb-panel p-4 cursor-pointer hover:bg-white/10 hover:border-secondary/50 transition-all duration-200"
-        >
-          <div className="flex items-center gap-3">
-            {auction.logo && (
-              <img
-                src={getImagePath("auction-logo", auction.logo)}
-                alt={auction.name}
-                className="w-12 h-12 object-contain rounded-lg bg-white/10 p-1"
-                onError={(e) => (e.target.style.display = "none")}
-              />
-            )}
-            <div className="flex-1 min-w-0">
-              <h4 className="text-lg font-bold text-white truncate">
-                {auction.name}
-              </h4>
-              <p className="text-gray-400 text-sm">
-                {auction.date
-                  ? new Date(auction.date).toLocaleDateString()
-                  : "Date TBD"}
-                {auction.purse_size && (
-                  <span className="ml-2">
-                    | ₹{auction.purse_size.toLocaleString()}
-                  </span>
-                )}
-              </p>
-            </div>
-            <span className="text-secondary font-bold text-lg">→</span>
-          </div>
-        </div>
-      ))}
-    </div>
-  </>
-);
 
 export default Home;
