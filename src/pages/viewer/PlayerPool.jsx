@@ -175,7 +175,7 @@ export const PlayerPool = () => {
   const activeExtras = (group !== "all" ? 1 : 0) + (sort !== "group" ? 1 : 0);
 
   return (
-    <ViewerShell auctionId={auctionId} active="players" fitPhone>
+    <ViewerShell auctionId={auctionId} active="players" fitPhone fitDesktop>
       <div className="mb-2.5 flex flex-shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1 md:mb-6">
         <h1 className="text-[20px] font-extrabold tracking-tight md:text-[28px]">
           Players
@@ -186,9 +186,9 @@ export const PlayerPool = () => {
         </span>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 md:grid md:flex-none md:grid-cols-[260px_minmax(0,1fr)] md:items-start md:gap-7">
+      <div className="bbv-fd-fill flex min-h-0 flex-1 flex-col gap-3 md:grid md:flex-none md:grid-cols-[260px_minmax(0,1fr)] md:items-start md:gap-7">
         <aside
-          className="flex min-w-0 flex-shrink-0 flex-col gap-2.5 md:sticky md:top-4 md:gap-6"
+          className="bbv-fd-scroll bbv-scroll flex min-w-0 flex-shrink-0 flex-col gap-2.5 md:sticky md:top-4 md:gap-6"
           aria-label="Filters"
         >
           <div className="flex gap-2">
@@ -333,7 +333,7 @@ export const PlayerPool = () => {
           })}
         </ul>
 
-        <div className="bbv-card hidden overflow-hidden rounded-[22px] md:block">
+        <div className="bbv-card bbv-fd-scroll bbv-scroll hidden overflow-hidden rounded-[22px] md:block">
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-bb-line">

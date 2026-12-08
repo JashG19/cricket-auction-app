@@ -104,13 +104,15 @@ export const ViewerShell = ({
   // Phones: the page is exactly one screen tall and the page's own list
   // scrolls inside it, so headings and filters stay in view
   fitPhone = false,
+  // Desktop: same idea, when the window is tall enough (see .bbv-fitdesk)
+  fitDesktop = false,
 }) => {
   const { data: name } = useRealtimeData(
     auctionId ? `auctions/${auctionId}/name` : null,
   );
   return (
     <div
-      className={`bbv flex flex-col ${fitPhone ? "max-md:h-[100dvh] max-md:min-h-0 max-md:overflow-hidden" : ""}`}
+      className={`bbv flex flex-col ${fitPhone ? "max-md:h-[100dvh] max-md:min-h-0 max-md:overflow-hidden" : ""} ${fitDesktop ? "bbv-fitdesk" : ""}`}
     >
       <header className="sticky top-0 z-30 border-b border-bb-line bg-[#080b14]/95 pt-[env(safe-area-inset-top)] backdrop-blur md:static md:bg-transparent md:pt-0 md:backdrop-blur-0">
         <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-3 px-4 md:h-16 md:gap-5 md:px-8">
