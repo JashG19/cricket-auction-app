@@ -242,40 +242,42 @@ const AuctionRow = ({ auction }) => {
       ? "Finished · see squads and results"
       : `Coming up${when ? ` · ${when}` : ""}`;
   return (
-    <Link
+    <CardLink
       to={
         finished
           ? ROUTES.TEAM_DETAILS(auction.id)
           : ROUTES.AUCTION_DASHBOARD(auction.id)
       }
-      className="bbv-card flex min-w-0 flex-1 basis-[300px] items-center gap-3.5 rounded-[18px] px-[18px] py-4 text-bb-txt no-underline transition hover:border-white/15"
-    >
-      <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[13px] bg-bb-surf2 text-bb-muted">
-        {finished ? (
+      icon={
+        finished ? (
           <IoTrophyOutline size={20} />
         ) : (
           <IoCalendarOutline size={20} />
-        )}
-      </span>
-      <span className="flex min-w-0 flex-grow flex-col gap-0.5">
-        <span className="truncate text-[15px] font-bold">{auction.name}</span>
-        <span className="text-[13px] text-bb-muted">{sub}</span>
-      </span>
-      <IoChevronForward
-        size={18}
-        className="text-bb-faint"
-        aria-hidden="true"
-      />
-    </Link>
+        )
+      }
+      title={auction.name}
+      sub={sub}
+    />
   );
 };
 
-const QuickLink = ({ to, children }) => (
+/** One tappable row card: icon, title, line under it, chevron. */
+const CardLink = ({ to, icon, title, sub }) => (
   <Link
     to={to}
-    className="bbv-card inline-flex min-h-[48px] items-center gap-2 rounded-[14px] px-[22px] text-[15px] font-semibold text-bb-txt no-underline transition hover:border-white/15"
+    className="bbv-card flex min-h-[64px] w-full max-w-[520px] items-center gap-3 rounded-2xl px-3.5 py-3 text-bb-txt no-underline transition hover:border-white/15 sm:gap-3.5 sm:px-[18px]"
   >
-    {children}
+    <span
+      className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-bb-surf2 text-bb-muted"
+      aria-hidden="true"
+    >
+      {icon}
+    </span>
+    <span className="flex min-w-0 flex-grow flex-col gap-0.5">
+      <span className="truncate text-[15px] font-bold">{title}</span>
+      <span className="truncate text-[13px] text-bb-muted">{sub}</span>
+    </span>
+    <IoChevronForward size={18} className="text-bb-faint" aria-hidden="true" />
   </Link>
 );
 
@@ -303,8 +305,10 @@ export const Home = () => {
   return (
     <div className="bbv flex flex-col">
       <main className="mx-auto flex w-full max-w-[1280px] flex-grow flex-col justify-between gap-8 px-4 pb-8 pt-8 sm:gap-10 sm:px-8 sm:pb-10 sm:pt-12">
-        <div className="flex flex-grow flex-wrap items-center gap-8 sm:gap-14">
-          <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-6 sm:gap-9">
+        {/* Phones: hero, auction card, then the links. Desktop: hero and links
+            on the left, the auction card on the right. */}
+        <div className="grid flex-grow grid-cols-1 content-center gap-6 sm:gap-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-x-14">
+          <div className="flex min-w-0 flex-col gap-6 sm:gap-9 lg:self-end">
             <Link
               to={ROUTES.HOME}
               aria-label="BidBlitz home"
@@ -321,23 +325,11 @@ export const Home = () => {
                 bid, who bought whom and every team&apos;s purse.
               </p>
             </div>
-            {fa && (
-              <div className="flex flex-wrap gap-2.5 sm:gap-3">
-                <QuickLink to={ROUTES.PLAYER_POOL(fa.id)}>Players</QuickLink>
-                <QuickLink to={ROUTES.TEAM_DETAILS(fa.id)}>Teams</QuickLink>
-                {!finished && (
-                  <QuickLink to={ROUTES.TEAM_PICKER(fa.id)}>
-                    <IoLockClosedOutline size={18} aria-hidden="true" /> Team
-                    owner
-                  </QuickLink>
-                )}
-              </div>
-            )}
           </div>
 
           <section
             aria-label={fa ? fa.name : "No auctions yet"}
-            className={`flex min-w-0 flex-[1_1_540px] flex-col gap-4 rounded-[24px] p-4 sm:gap-[18px] sm:rounded-[28px] sm:p-[26px] ${
+            className={`flex min-w-0 flex-col gap-4 self-center rounded-[24px] lg:col-start-2 lg:row-span-2 lg:row-start-1 p-4 sm:gap-[18px] sm:rounded-[28px] sm:p-[26px] ${
               featured.kind === "none" ? "bbv-card" : "bbv-livecard"
             }`}
           >
@@ -360,18 +352,30 @@ export const Home = () => {
               </div>
             )}
           </section>
-        </div>
 
-        {others.length > 0 && (
-          <div className="flex flex-col gap-3.5">
-            <span className="bbv-label">More auctions</span>
-            <div className="flex flex-wrap gap-3.5">
-              {others.map((a) => (
-                <AuctionRow key={a.id} auction={a} />
-              ))}
-            </div>
+          <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-2 lg:self-start">
+            {fa && !finished && (
+              <CardLink
+                to={ROUTES.TEAM_PICKER(fa.id)}
+                icon={<IoLockClosedOutline size={20} />}
+                title="Team owner?"
+                sub="Open your team with your PIN"
+              />
+            )}
+            {!loading && (
+              <div className="flex flex-col gap-2.5">
+                <span className="bbv-label">More auctions</span>
+                {others.length > 0 ? (
+                  others.map((a) => <AuctionRow key={a.id} auction={a} />)
+                ) : (
+                  <p className="text-sm text-bb-faint">
+                    No other auctions right now.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </main>
       <footer className="flex h-12 flex-shrink-0 items-center justify-center gap-4 border-t border-bb-line text-[13px] text-bb-faint">
         <span>
