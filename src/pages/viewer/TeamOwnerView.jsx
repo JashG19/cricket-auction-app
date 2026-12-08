@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { BrandBar } from "../../components/BrandBar";
 import { useParams, Link } from "react-router-dom";
 import { useRealtimeData } from "../../hooks/useRealtimeData";
 import { useAuctionConfig } from "../../hooks/useAuctionConfig";
@@ -12,8 +11,6 @@ import {
 } from "../../utils/dataTransformUtils";
 import { ROUTES } from "../../constants/routes";
 import {
-  IoArrowBack,
-  IoLockClosed,
   IoWarning,
   IoCheckmarkCircle,
   IoAlertCircle,
@@ -30,7 +27,8 @@ import {
   formatCurrency,
   getRiskColorClass,
 } from "../../utils/strategyInsights";
-import { LiveBidAmount } from "../../components/LiveBidAmount";
+import { ViewerShell, lastTeamKey } from "../../components/viewer/ViewerShell";
+import { TeamBadge, UnsoldTag, rupees } from "../../components/viewer/ViewerBits";
 import { AuctionRules } from "../../components/AuctionRules";
 import { describeAuctionOrder, AUCTION_MODES } from "../../utils/auctionUtils";
 
@@ -78,6 +76,16 @@ export const TeamOwnerView = () => {
       setAuthenticated(true);
     }
   }, [auctionId, teamId]);
+
+  // Remember this team so the My team tab opens it next time
+  useEffect(() => {
+    if (!authenticated) return;
+    try {
+      localStorage.setItem(lastTeamKey(auctionId), String(teamId));
+    } catch {
+      // storage can be unavailable (private mode); the tab then shows the picker
+    }
+  }, [authenticated, auctionId, teamId]);
 
   useEffect(() => {
     if (!authenticated) return;
@@ -283,9 +291,7 @@ export const TeamOwnerView = () => {
     (liveMaxBid.status === "ok" || liveMaxBid.status === "cannot_afford");
 
   const spent = teamData ? calculateSpentBudget(teamData) : 0;
-  const budgetTotal = Number(teamData?.budget_total) || 0;
   const budgetRemaining = Number(teamData?.budget_remaining) || 0;
-  const spentPercent = budgetTotal > 0 ? (spent / budgetTotal) * 100 : 0;
   const wishlistSet = useMemo(
     () => new Set(wishlistIds.map((id) => String(id))),
     [wishlistIds],
@@ -443,57 +449,50 @@ export const TeamOwnerView = () => {
   // Loading state
   if (teamLoading || !teamData) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-lightBg">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-primary mx-auto"></div>
-          <p className="text-textLight mt-4">Loading team data...</p>
-        </div>
-      </div>
+      <ViewerShell auctionId={auctionId} active="myteam">
+        <p className="py-20 text-center text-bb-muted">
+          {teamLoading ? "Loading team…" : "This team was not found."}
+        </p>
+      </ViewerShell>
     );
   }
 
   // PIN entry screen
   if (!authenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bb-bg p-4">
-        <div className="bg-white rounded-lg shadow-2xl p-6 sm:p-8 max-w-sm w-full text-center">
-          <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-            <IoLockClosed size={32} className="text-primary" />
+      <ViewerShell auctionId={auctionId} active="myteam">
+        <div className="mx-auto flex max-w-sm flex-col items-center gap-5 py-10 text-center">
+          <TeamBadge team={teamData} size={72} className="!rounded-[22px]" />
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-extrabold tracking-tight">{teamData.team_name}</h1>
+            <p className="text-sm text-bb-muted">Enter your team PIN to see your squad, purse and how much you can bid.</p>
           </div>
-          <h2 className="text-xl font-bold text-primary mb-1">
-            {teamData.team_name}
-          </h2>
-          <p className="text-sm text-textLight mb-6">
-            Enter your team PIN to access the dashboard
-          </p>
-
-          <form onSubmit={handlePinSubmit}>
+          <form onSubmit={handlePinSubmit} className="flex w-full flex-col gap-3">
+            <label className="sr-only" htmlFor="team-pin">Team PIN</label>
             <input
+              id="team-pin"
               type="password"
+              inputMode="numeric"
               value={pinInput}
               onChange={(e) => {
                 setPinInput(e.target.value);
                 setPinError("");
               }}
-              placeholder="Enter PIN"
+              placeholder="PIN"
               maxLength={6}
-              className="w-full px-4 py-3 border-2 border-border rounded-lg text-center text-2xl tracking-widest font-bold focus:outline-none focus:border-primary mb-3"
+              className="bbv-card bbv-num w-full rounded-2xl px-4 py-3.5 text-center text-2xl tracking-[0.4em] text-bb-txt placeholder:tracking-normal placeholder:text-bb-faint focus:border-bb-gold/60 focus:outline-none"
               autoFocus
             />
-            {pinError && <p className="text-danger text-sm mb-3">{pinError}</p>}
-            <button type="submit" className="w-full btn btn-primary btn-lg">
-              Access Dashboard
+            {pinError && <p className="text-sm text-bb-unsold">{pinError}</p>}
+            <button type="submit" className="bbv-btn-gold min-h-[52px] rounded-2xl">
+              Open my team
             </button>
           </form>
-
-          <Link
-            to={ROUTES.AUCTION_DASHBOARD(auctionId)}
-            className="inline-flex items-center gap-1 text-sm text-textLight hover:text-primary mt-4"
-          >
-            <IoArrowBack size={14} /> Back to Auction
+          <Link to={ROUTES.TEAM_PICKER(auctionId)} className="text-sm text-bb-muted no-underline hover:text-bb-txt">
+            Not your team? Pick another
           </Link>
         </div>
-      </div>
+      </ViewerShell>
     );
   }
 
@@ -506,13 +505,13 @@ export const TeamOwnerView = () => {
     if (status === "sold") {
       return (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700">
+          <span className="inline-flex items-center gap-1 rounded-md bg-bb-surf2 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.08em] text-bb-muted">
             SOLD
           </span>
-          <span className={`text-xs font-semibold ${isSoldToMyTeam ? "text-accent" : "text-textLight"}`}>
+          <span className={`text-xs font-semibold ${isSoldToMyTeam ? "!text-bb-gold" : "text-textLight"}`}>
             → {isSoldToMyTeam ? "Your Team" : soldTeamName}
           </span>
-          <span className="text-xs font-bold text-success">
+          <span className="bbv-num text-xs !text-bb-txt">
             ₹{(player.soldPrice || 0).toLocaleString()}
           </span>
         </div>
@@ -520,146 +519,145 @@ export const TeamOwnerView = () => {
     }
     if (status === "unsold") {
       return (
-        <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">
-          UNSOLD
-        </span>
+        <UnsoldTag />
       );
     }
     return (
-      <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-bold bg-yellow-100 text-yellow-700">
-        PENDING
+      <span className="inline-flex text-xs text-bb-faint">
+        Available
       </span>
     );
   };
 
   // Authenticated team dashboard
+  const opportunities = teamInsights?.groupOpportunities || [];
+  const stillNeeds = opportunities
+    .filter((o) => o.needed > 0)
+    .map((o) => `${o.needed} from ${o.group}`);
+  const maxBidAmount = liveMaxBid?.status === "ok" ? Number(liveMaxBid.maxBid) || 0 : null;
+  const maxBidNote = !liveMaxBid
+    ? null
+    : liveMaxBid.status === "ok"
+      ? `on ${currentLivePlayer?.player_name}${liveMaxBid.cappedByGroupMax ? ` · group max` : ""}`
+      : liveMaxBid.status === "group_full"
+        ? `Your ${liveMaxBid.groupName || "group"} slots are full`
+        : liveMaxBid.status === "squad_full"
+          ? "Your squad is full"
+          : `You can't afford ${currentLivePlayer?.player_name || "this player"}`;
+
   return (
-    <div className="min-h-screen bg-lightBg p-3 sm:p-6 transition-colors">
-      <BrandBar className="-mx-3 -mt-3 sm:-mx-6 sm:-mt-6 mb-4" />
-      <div className="max-w-4xl mx-auto page-enter">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-4xl font-bold text-primary truncate">
-              {teamData.team_name}
-            </h1>
-            <p className="text-textLight text-sm">
-              Owner: {teamData.owner_name} | {auctionData?.name}
-            </p>
-          </div>
-          <Link
-            to={ROUTES.AUCTION_DASHBOARD(auctionId)}
-            className="btn btn-sm btn-secondary flex items-center gap-1 self-start sm:self-auto"
-          >
-            <IoArrowBack size={16} /> Auction
-          </Link>
-        </div>
-
-        {/* Budget Card */}
-        <div className="card mb-6 bg-gradient-to-r from-primary to-accent p-4 sm:p-6">
-          <div className="grid grid-cols-3 gap-4 text-center mb-4">
-            <div>
-              <p className="text-white/80 text-xs sm:text-sm">Total Budget</p>
-              <p className="text-lg sm:text-2xl font-bold text-white">
-                ₹{budgetTotal.toLocaleString()}
-              </p>
-            </div>
-            <div>
-              <p className="text-white/80 text-xs sm:text-sm">Spent</p>
-              <p className="text-lg sm:text-2xl font-bold text-secondary">
-                ₹{spent.toLocaleString()}
-              </p>
-            </div>
-            <div>
-              <p className="text-white/80 text-xs sm:text-sm">Remaining</p>
-              <p className="text-lg sm:text-2xl font-bold text-green-300">
-                ₹{budgetRemaining.toLocaleString()}
-              </p>
-            </div>
-          </div>
-          <div className="w-full bg-white/20 rounded-full h-3">
-            <div
-              className="bg-secondary h-3 rounded-full transition-all"
-              style={{ width: `${Math.min(100, spentPercent)}%` }}
-            ></div>
-          </div>
-          <p className="text-white/60 text-xs text-right mt-1">
-            {spentPercent.toFixed(1)}% used
-          </p>
-        </div>
-
-        {/* Live Auction Status */}
-        {!isAuctionComplete && currentLivePlayer && (
-          <div className="card mb-6 border-2 border-secondary">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-3 h-3 bg-success rounded-full animate-pulse"></div>
-              <h2 className="text-lg font-bold text-primary">Live Auction</h2>
-              {isAuctionPaused && (
-                <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full font-bold">
-                  PAUSED
-                </span>
+    <ViewerShell auctionId={auctionId} active="myteam">
+      <div className="grid grid-cols-[360px_minmax(0,1fr)] items-start gap-6">
+        <aside aria-label="Your team" className="bbv-card sticky top-4 flex flex-col gap-5 rounded-[26px] p-[22px]">
+          <div className="flex items-center gap-3.5">
+            <TeamBadge team={teamData} size={54} className="!rounded-2xl" />
+            <span className="flex min-w-0 flex-grow flex-col">
+              <span className="bbv-label">Your team</span>
+              <span className="truncate text-[22px] font-extrabold tracking-tight">{teamData.team_name}</span>
+              {teamData.owner_name && (
+                <span className="truncate text-[13px] text-bb-muted">{teamData.owner_name}</span>
               )}
-            </div>
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <p className="font-bold text-text text-lg">
-                  {currentLivePlayer.player_name}
-                </p>
-                <p className="text-sm text-textLight">
-                  Age: {currentLivePlayer.age} |{" "}
-                  {currentLiveGroup?.group_name || "Unknown Group"}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs text-textLight">Current Bid</p>
-                <p className="text-2xl sm:text-3xl font-bold text-secondary animate-pulse-bid">
-                  <LiveBidAmount
-                    auctionId={auctionId}
-                    sold={Boolean(currentLivePlayer?.soldTo)}
-                    soldPrice={currentLivePlayer?.soldPrice || 0}
-                  />
-                </p>
-              </div>
-            </div>
+            </span>
+            <Link
+              to={ROUTES.TEAM_PICKER(auctionId)}
+              className="inline-flex min-h-[36px] items-center rounded-full border border-bb-line px-3.5 text-sm font-semibold text-bb-txt no-underline hover:border-white/20"
+            >
+              Switch
+            </Link>
           </div>
-        )}
 
-        {isAuctionComplete && (
-          <div className="card mb-6 bg-green-50 border-2 border-success text-center p-4">
-            <p className="text-lg font-bold text-success">Auction Complete!</p>
+          {isAuctionComplete ? (
+            <div className="rounded-[18px] border border-bb-line p-4 text-sm text-bb-muted">
+              The auction is finished. This is your final squad.
+            </div>
+          ) : liveMaxBid ? (
+            <div className="bbv-livecard flex flex-col gap-1 rounded-[18px] p-4">
+              <span className="bbv-label !text-bb-gold">
+                {maxBidAmount != null ? "You can bid up to" : "Right now"}
+              </span>
+              {maxBidAmount != null ? (
+                <span className="bbv-num bbv-goldtxt text-[40px] leading-tight tracking-tight">
+                  {rupees(maxBidAmount)}
+                </span>
+              ) : null}
+              <span className={maxBidAmount != null ? "text-[13px] text-bb-muted" : "text-[15px] font-semibold"}>
+                {maxBidNote}
+              </span>
+              {isAuctionPaused && <span className="text-xs text-bb-faint">Auction paused</span>}
+            </div>
+          ) : (
+            <div className="rounded-[18px] border border-bb-line p-4 text-sm text-bb-muted">
+              When a player comes up, you&apos;ll see the most you can bid on them here.
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+            {[
+              [rupees(budgetRemaining), "Purse left"],
+              [rupees(spent), "Spent"],
+              [`${squad.length} / ${Number(auctionData?.max_players_per_team) || totalPlayersPerTeam || "–"}`, "Players"],
+              [squadStats.total ? rupees(squadStats.avgPrice) : "–", "Average price"],
+            ].map(([v, k]) => (
+              <span key={k} className="flex flex-col">
+                <span className="bbv-num text-xl tracking-tight">{v}</span>
+                <span className="text-xs text-bb-muted">{k}</span>
+              </span>
+            ))}
           </div>
-        )}
 
-        {/* ===== TAB BAR ===== */}
-        <div className="overflow-x-auto owner-tab-bar mb-6">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.key;
-            const badgeCount =
-              tab.key === "wishlist"
-                ? wishlistSet.size
-                : tab.key === "myPlayers"
-                  ? squad.length
-                  : null;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setActiveTab(tab.key)}
-                className={`owner-tab ${isActive ? "owner-tab-active" : ""}`}
-              >
-                <Icon size={16} />
-                <span className="hidden sm:inline">{tab.label}</span>
-                <span className="sm:hidden text-xs">{tab.label.split(" ").pop()}</span>
-                {badgeCount !== null && badgeCount > 0 && (
-                  <span className="owner-tab-badge">{badgeCount}</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+          {opportunities.length > 0 && (
+            <div className="flex flex-col gap-2 border-t border-bb-line pt-4">
+              <span className="bbv-label">Squad slots</span>
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {opportunities.map((o) => (
+                  <span key={o.group} className="flex items-center gap-1.5 text-xs text-bb-muted">
+                    {o.group}
+                    <span className="flex gap-1" aria-label={`${o.current} of ${o.max} filled`}>
+                      {Array.from({ length: Math.max(o.max, o.current) }).map((_, i) => (
+                        <span
+                          key={i}
+                          className={`h-2 w-2 rounded-full ${i < o.current ? "bg-bb-gold" : "border border-bb-faint/60"}`}
+                        />
+                      ))}
+                    </span>
+                  </span>
+                ))}
+              </div>
+              <span className="text-[13px] text-bb-muted">
+                {stillNeeds.length ? `Still needs ${stillNeeds.join(", ")}` : "All group minimums are filled."}
+              </span>
+            </div>
+          )}
+        </aside>
 
-        {/* ===== TAB CONTENT ===== */}
+        <div className="flex min-w-0 flex-col gap-4">
+          <div role="tablist" aria-label="My team sections" className="bbv-card flex flex-wrap gap-1 self-start rounded-2xl p-1.5">
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.key;
+              const badgeCount =
+                tab.key === "wishlist" ? wishlistSet.size : tab.key === "myPlayers" ? squad.length : null;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-[15px] transition ${
+                    isActive ? "bg-bb-surf2 font-bold text-bb-txt" : "font-medium text-bb-muted hover:text-bb-txt"
+                  }`}
+                >
+                  {tab.label}
+                  {badgeCount !== null && badgeCount > 0 && (
+                    <span className="bbv-num rounded-full bg-bb-surf2 px-1.5 text-[11px] text-bb-muted">{badgeCount}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="bbv-owner">
+
 
         {/* ---- Rules Tab ---- */}
         {activeTab === "rules" && (
@@ -1400,6 +1398,8 @@ export const TeamOwnerView = () => {
             </div>
           </div>
         )}
+          </div>
+        </div>
       </div>
 
       {/* ===== SALE NOTIFICATION POPUP ===== */}
@@ -1408,17 +1408,17 @@ export const TeamOwnerView = () => {
           <div
             className={`pointer-events-auto w-[90vw] max-w-md rounded-2xl shadow-2xl overflow-hidden sale-popup-enter ${
               saleNotification.isMine
-                ? "bg-gradient-to-br from-green-600 to-green-800 ring-4 ring-green-400/50"
-                : "bg-gradient-to-br from-primary to-accent ring-4 ring-secondary/40"
+                ? "bbv-livecard !bg-bb-surf"
+                : "bbv-card"
             }`}
           >
             {/* Header banner */}
             <div className={`px-4 py-2 text-center text-xs font-bold tracking-widest uppercase ${
               saleNotification.isMine
-                ? "bg-green-400/30 text-green-100"
-                : "bg-secondary/30 text-secondary"
+                ? "bg-bb-gold/15 text-bb-gold"
+                : "bg-bb-surf2 text-bb-muted"
             }`}>
-              {saleNotification.isMine ? "🎉 Sold to Your Team!" : "Player Sold"}
+              {saleNotification.isMine ? "Sold to your team" : "Player sold"}
             </div>
 
             {/* Body */}
@@ -1453,7 +1453,7 @@ export const TeamOwnerView = () => {
           </div>
         </div>
       )}
-    </div>
+    </ViewerShell>
   );
 };
 
