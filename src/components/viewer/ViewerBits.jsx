@@ -1,4 +1,8 @@
-import { getImagePath } from "../../utils/dataTransformUtils";
+import {
+  getImagePath,
+  getPlayerPhotoPosition,
+} from "../../utils/dataTransformUtils";
+import { LiveImage } from "../LiveImage";
 
 /** Green-dot LIVE pill. The only place green is used on viewer pages. */
 export const LivePill = ({ label = "LIVE", className = "" }) => (
@@ -28,21 +32,25 @@ const initials = (name = "") =>
 
 /** Team logo in a neutral frame; falls back to two letters. No team colours. */
 export const TeamBadge = ({ team, size = 36, className = "" }) => {
-  const logo = team?.team_logo ? getImagePath("team-logo", team.team_logo) : null;
+  const logo = team?.team_logo
+    ? getImagePath("team-logo", team.team_logo)
+    : null;
   return (
     <span
       className={`inline-flex flex-shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-bb-line bg-bb-surf2 text-bb-muted ${className}`}
-      style={{ width: size, height: size, fontSize: Math.max(9, Math.round(size / 3.4)) }}
+      style={{
+        width: size,
+        height: size,
+        fontSize: Math.max(9, Math.round(size / 3.4)),
+      }}
       aria-hidden="true"
     >
       {logo ? (
-        <img
+        // Keyed by src (LiveImage): never shows the previous team's logo
+        <LiveImage
           src={logo}
           alt=""
           className="h-full w-full object-contain p-1"
-          onError={(e) => {
-            e.currentTarget.style.display = "none";
-          }}
         />
       ) : (
         <span className="bbv-num font-medium">{initials(team?.team_name)}</span>
@@ -52,7 +60,13 @@ export const TeamBadge = ({ team, size = 36, className = "" }) => {
 };
 
 /** Player photo with a neutral silhouette when there is no photo. */
-export const PlayerPhoto = ({ player, width = 60, height = 70, radius = 14, className = "" }) => {
+export const PlayerPhoto = ({
+  player,
+  width = 60,
+  height = 70,
+  radius = 14,
+  className = "",
+}) => {
   const src = player
     ? getImagePath("player-photo", player.photo_url, player.player_name)
     : null;
@@ -61,20 +75,24 @@ export const PlayerPhoto = ({ player, width = 60, height = 70, radius = 14, clas
       className={`relative flex flex-shrink-0 items-end justify-center overflow-hidden bg-gradient-to-b from-[#1E2533] to-[#121722] ${className}`}
       style={{ width, height, borderRadius: radius }}
     >
-      <svg width={width * 0.8} height={height * 0.85} viewBox="0 0 40 44" fill="#2A3343" aria-hidden="true">
+      <svg
+        width={width * 0.8}
+        height={height * 0.85}
+        viewBox="0 0 40 44"
+        fill="#2A3343"
+        aria-hidden="true"
+      >
         <circle cx="20" cy="14" r="9" />
         <path d="M2 44c0-11 8-18 18-18s18 7 18 18z" />
       </svg>
-      {src && (
-        <img
-          src={src}
-          alt={player?.player_name || ""}
-          className="absolute inset-0 h-full w-full object-cover"
-          onError={(e) => {
-            e.currentTarget.style.display = "none";
-          }}
-        />
-      )}
+      {/* LiveImage is keyed by src: the silhouette shows until the new
+          photo has loaded, never the previous player's photo */}
+      <LiveImage
+        src={src}
+        alt={player?.player_name || ""}
+        style={{ objectPosition: getPlayerPhotoPosition(src) }}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
     </span>
   );
 };

@@ -3,7 +3,10 @@ import { Link, useParams } from "react-router-dom";
 import { useRealtimeData } from "../../hooks/useRealtimeData";
 import { useAuctionConfig } from "../../hooks/useAuctionConfig";
 import { useSettledBid } from "../../hooks/useSettledBid";
-import { firebaseObjectToArray } from "../../utils/dataTransformUtils";
+import {
+  firebaseObjectToArray,
+  getAuctionImagesToPreload,
+} from "../../utils/dataTransformUtils";
 import {
   getTeamBidLimits,
   BID_LIMIT_STATUS,
@@ -11,6 +14,7 @@ import {
 } from "../../utils/bidLimits";
 import { AUCTION_MODES } from "../../utils/auctionUtils";
 import { ROUTES } from "../../constants/routes";
+import { useImagePreload } from "../../hooks/useImagePreload";
 import { ViewerShell } from "../../components/viewer/ViewerShell";
 import {
   LivePill,
@@ -163,6 +167,9 @@ export const AuctionDashboard = () => {
     ],
   );
 
+  // Team logos are few and shown everywhere, so fetch them all up front.
+  // (Player photos are not preloaded: viewers are often on mobile data.)
+  useImagePreload(useMemo(() => getAuctionImagesToPreload(teams, []), [teams]));
   const sales = useMemo(() => recentSales(players, 40), [players]);
   const purses = useMemo(
     () =>
