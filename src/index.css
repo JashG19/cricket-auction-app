@@ -15,7 +15,7 @@ html {
 }
 
 body {
-  font-family: "system-ui", "Avenir", "Helvetica", "Arial", sans-serif;
+  font-family: "Inter Variable", "Inter", "system-ui", "Avenir", "Helvetica", "Arial", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: #f8f9fa;
@@ -217,6 +217,77 @@ body {
   textarea {
     @apply transition-colors duration-200;
   }
+}
+
+/* ========== BidBlitz brand (from the BidBlitz trailer) ==========
+   Deep navy with a soft glow, gold accents, heavy tight headlines. */
+.bb-bg {
+  background-color: #0a1220;
+  background-image:
+    radial-gradient(55% 50% at 50% 62%, rgba(84, 112, 78, 0.34), transparent 72%),
+    radial-gradient(50% 55% at 0% 0%, rgba(30, 74, 102, 0.6), transparent 70%),
+    linear-gradient(160deg, #0f2233 0%, #0a1220 60%);
+  background-attachment: fixed;
+}
+.bb-wordmark {
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.bb-headline {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.bb-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+}
+.bb-gold {
+  color: #ffc107;
+  text-shadow: 0 0 28px rgba(255, 193, 7, 0.35);
+}
+.bb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: rgba(10, 18, 32, 0.85);
+  border: 1px solid rgba(255, 193, 7, 0.55);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+.bb-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.85rem;
+  background: #ffc107;
+  color: #0f2233;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  box-shadow: 0 10px 34px rgba(255, 193, 7, 0.28);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+.bb-cta:hover {
+  background: #ffd54f;
+  transform: translateY(-1px);
+}
+.bb-panel {
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(6px);
+}
+.bb-header {
+  background: linear-gradient(90deg, rgba(15, 34, 51, 0.96), rgba(10, 18, 32, 0.96));
+  border-bottom: 1px solid rgba(255, 193, 7, 0.55);
+  backdrop-filter: blur(8px);
 }
 
 /* Projector "who can still bid" bar, built for a big LED wall.
@@ -465,3 +536,241 @@ body {
   }
 }
 
+
+/* ========== Viewer pages, Round 4 look ==========
+   Scoped to .bbv so admin pages keep their current look.
+   Ivory and greys everywhere; gold only for the live bid, active tab,
+   main button, filled squad slots and wishlist. */
+.bbv {
+  min-height: 100vh;
+  background-color: #070a12;
+  background-image:
+    radial-gradient(55% 45% at 88% -5%, rgba(242, 182, 48, 0.13), rgba(242, 182, 48, 0) 70%),
+    radial-gradient(60% 55% at 5% 0%, rgba(46, 84, 140, 0.38), rgba(46, 84, 140, 0) 70%),
+    radial-gradient(70% 50% at 50% 110%, rgba(30, 52, 92, 0.35), rgba(30, 52, 92, 0) 70%),
+    linear-gradient(180deg, #0d1628 0%, #0a1020 45%, #070a12 100%);
+  background-attachment: fixed;
+  color: #f5f3ee;
+  font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+.bbv-num {
+  font-family: "Unbounded Variable", "Unbounded", system-ui, sans-serif;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.bbv-goldtxt {
+  background: linear-gradient(180deg, #ffe3a1 0%, #f2b630 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.bbv-card {
+  background: #0f131c;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.bbv-livecard {
+  background:
+    radial-gradient(80% 70% at 100% 0%, rgba(242, 182, 48, 0.18), rgba(242, 182, 48, 0) 65%),
+    #0f131c;
+  border: 1px solid rgba(242, 182, 48, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 30px 70px rgba(0, 0, 0, 0.45);
+}
+.bbv-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #7e8796;
+}
+.bbv-btn-gold {
+  background: linear-gradient(180deg, #ffe3a1, #f2b630);
+  color: #1a1300;
+  font-weight: 800;
+}
+.bbv :focus-visible {
+  outline: 2px solid #f2b630;
+  outline-offset: 2px;
+}
+
+/* My team tab content: the owner tabs still use the older utility classes,
+   so remap them to the Round 4 dark look inside .bbv-owner only. */
+.bbv-owner .card,
+.bbv-owner .bg-white {
+  background: #0f131c;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border-radius: 22px;
+  color: #f5f3ee;
+}
+.bbv-owner .card-hover:hover {
+  transform: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.bbv-owner .bg-gray-50,
+.bbv-owner .bg-lightBg,
+.bbv-owner .bg-gray-100,
+.bbv-owner .hover\:bg-gray-50:hover {
+  background: #161b26;
+}
+.bbv-owner .bg-gray-200 {
+  background: #161b26;
+}
+.bbv-owner .bg-green-50,
+.bbv-owner .bg-yellow-50,
+.bbv-owner .bg-blue-50,
+.bbv-owner .bg-red-50,
+.bbv-owner .bg-orange-50,
+.bbv-owner .bg-rose-50\/60 {
+  background: #161b26;
+}
+.bbv-owner .text-primary,
+.bbv-owner .text-text,
+.bbv-owner .text-green-800,
+.bbv-owner .text-blue-800,
+.bbv-owner .text-yellow-800 {
+  color: #f5f3ee;
+}
+.bbv-owner .text-textLight,
+.bbv-owner .text-gray-500,
+.bbv-owner .text-gray-600 {
+  color: #a7aebb;
+}
+.bbv-owner .text-secondary,
+.bbv-owner .text-success,
+.bbv-owner .text-green-600 {
+  color: #f2b630;
+}
+.bbv-owner .text-danger,
+.bbv-owner .text-red-500,
+.bbv-owner .text-red-600 {
+  color: #ff6b7a;
+}
+.bbv-owner .border-border,
+.bbv-owner .divide-border > * + *,
+.bbv-owner .border-green-200,
+.bbv-owner .border-gray-200 {
+  border-color: rgba(255, 255, 255, 0.07);
+}
+.bbv-owner h2,
+.bbv-owner h3 {
+  letter-spacing: -0.01em;
+}
+.bbv-owner input,
+.bbv-owner select {
+  background: #0f131c;
+  color: #f5f3ee;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.bbv-owner .btn-primary {
+  background: linear-gradient(180deg, #ffe3a1, #f2b630);
+  color: #1a1300;
+  border: none;
+}
+.bbv-owner .btn-secondary {
+  background: transparent;
+  color: #f5f3ee;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.bbv-owner .btn-danger {
+  background: transparent;
+  color: #ff6b7a;
+  border: 1px solid rgba(255, 107, 122, 0.4);
+}
+.bbv-owner .bg-secondary {
+  background: #f2b630;
+  color: #1a1300;
+}
+.bbv-owner .bg-accent,
+.bbv-owner .bg-primary {
+  background: #161b26;
+  color: #f5f3ee;
+}
+.bbv-owner table thead,
+.bbv-owner thead tr {
+  background: transparent;
+}
+.bbv-owner th {
+  color: #7e8796;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+/* Status colours on the owner tabs follow the gold-only rule: neutral
+   panels, ivory text, red only for real problems. */
+.bbv-owner [class*="bg-green-1"],
+.bbv-owner [class*="bg-yellow-1"],
+.bbv-owner [class*="bg-orange-1"],
+.bbv-owner [class*="bg-red-1"],
+.bbv-owner [class*="bg-gray-1"],
+.bbv-owner [class*="bg-blue-1"],
+.bbv-owner .bg-green-50\/50,
+.bbv-owner .bg-green-400\/30 {
+  background: #161b26;
+}
+.bbv-owner [class*="border-blue-"],
+.bbv-owner [class*="border-orange-"],
+.bbv-owner [class*="border-yellow-"],
+.bbv-owner [class*="border-red-"],
+.bbv-owner [class*="border-green-"] {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.bbv-owner .text-orange-600,
+.bbv-owner .text-orange-800,
+.bbv-owner .text-yellow-600,
+.bbv-owner .text-red-800,
+.bbv-owner .text-green-100 {
+  color: #f5f3ee;
+}
+.bbv-owner *,
+.bbv-owner *::before,
+.bbv-owner *::after {
+  border-color: rgba(255, 255, 255, 0.07);
+}
+.bbv-owner [class*="text-green-7"],
+.bbv-owner [class*="text-blue-"],
+.bbv-owner [class*="text-purple-"] {
+  color: #a7aebb;
+}
+.bbv-owner [class*="divide-"] > * {
+  border-color: rgba(255, 255, 255, 0.07) !important;
+}
+
+/* Lists that scroll inside a card show a thin scrollbar so people can tell */
+.bbv-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.bbv-scroll::-webkit-scrollbar {
+  display: block;
+  width: 4px;
+}
+.bbv-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+}
+.bbv-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Live page cards: from tablet width up, Just sold and Purse left scroll
+   inside their own card (height follows the screen) so nothing below moves.
+   On phones the page itself scrolls; nested scroll areas are hard to use. */
+@media (min-width: 768px) {
+  .bbv-cap-sold {
+    max-height: clamp(140px, calc((100vh - 220px) * 0.38), 380px);
+    overflow-y: auto;
+  }
+  .bbv-cap-purse {
+    max-height: clamp(150px, calc((100vh - 220px) * 0.4), 400px);
+    overflow-y: auto;
+  }
+}
+
+/* Viewer pages: paint the page behind the content dark too. iPhone Safari
+   tints its top and bottom bars from this colour; the light admin
+   background showed there as white bars. Admin pages are not affected. */
+html:has(.bbv),
+html:has(.bbv) body {
+  background-color: #070a12;
+}

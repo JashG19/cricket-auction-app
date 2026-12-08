@@ -684,6 +684,7 @@ export const AdminLive = () => {
       await update(playerRef, {
         soldTo: teamId,
         soldPrice: price,
+        soldAt: Date.now(), // For the viewers' "Just sold" list
         unsold: null, // Clear unsold flag when sold
       });
 

@@ -10,6 +10,7 @@ import { AuctionDashboard } from "./pages/viewer/AuctionDashboard";
 import { TeamDetails } from "./pages/viewer/TeamDetails";
 import { PlayerPool } from "./pages/viewer/PlayerPool";
 import { TeamOwnerView } from "./pages/viewer/TeamOwnerView";
+import { TeamPicker } from "./pages/viewer/TeamPicker";
 import { ProjectorScreen } from "./pages/viewer/ProjectorScreen";
 import { AuthGate } from "./components/AuthGate";
 import "./App.css";
@@ -60,6 +61,7 @@ function App() {
         <Route path="/auction/:auctionId" element={<AuctionDashboard />} />
         <Route path="/auction/:auctionId/teams" element={<TeamDetails />} />
         <Route path="/auction/:auctionId/players" element={<PlayerPool />} />
+        <Route path="/auction/:auctionId/team" element={<TeamPicker />} />
         <Route path="/auction/:auctionId/team/:teamId" element={<TeamOwnerView />} />
         <Route path="/auction/:auctionId/projector" element={<ProjectorScreen />} />
 

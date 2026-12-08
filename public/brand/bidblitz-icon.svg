@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="BidBlitz">
-  <rect width="64" height="64" rx="14" fill="#1a3a52"/>
-  <rect x="3" y="3" width="58" height="58" rx="11" fill="none" stroke="#ffc107" stroke-width="3"/>
-  <path d="M37 8 L16 36 H30 L25 56 L48 26 H34 Z" fill="#ffc107" stroke="#0F1419" stroke-width="2" stroke-linejoin="round"/>
-</svg>

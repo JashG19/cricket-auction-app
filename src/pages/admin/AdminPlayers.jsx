@@ -476,6 +476,7 @@ export const AdminPlayers = () => {
         await update(playerRef, {
           soldTo: null,
           soldPrice: null,
+          soldAt: null,
           unsold: null,
         });
         showToast(`${salePlayer.player_name} moved back to pending`, "success");

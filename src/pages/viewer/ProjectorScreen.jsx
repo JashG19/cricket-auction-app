@@ -227,7 +227,7 @@ export const ProjectorScreen = () => {
       particleCount: 150,
       spread: 100,
       origin: { y: 0.5 },
-      colors: ["#ffc107", "#1a3a52", "#10b981", "#ffffff"],
+      colors: ["#F2B630", "#FFE3A1", "#F5F3EE"],
     });
 
     // Auto-dismiss after 6 seconds
@@ -269,9 +269,9 @@ export const ProjectorScreen = () => {
 
   // Full-screen dark background
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0a1628] to-[#0F1419] flex flex-col items-center justify-center relative overflow-hidden">
+    <div className="min-h-screen bb-bg flex flex-col items-center justify-center relative overflow-hidden">
       {/* Auction Name - Top Bar */}
-      <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-primary/90 to-[#0a1628]/90 backdrop-blur-md px-6 py-4 flex items-center justify-between z-10 border-b-2 border-secondary/60">
+      <div className="absolute top-0 left-0 right-0 bb-header !border-b-2 px-6 py-4 flex items-center justify-between z-10">
         {/* PCL Branding */}
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 bg-white rounded-lg p-1.5 shadow-lg">
@@ -565,28 +565,28 @@ export const ProjectorScreen = () => {
           className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 fade-in"
           onClick={() => setSoldPopup(null)}
         >
-          <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full mx-4 overflow-hidden animate-fade-in-up">
+          <div className="bbv-livecard font-jakarta text-bb-txt rounded-[32px] max-w-xl w-full mx-4 overflow-hidden animate-fade-in-up">
             {soldPopup.unsold ? (
               /* Unsold Popup */
-              <div className="p-8 sm:p-12 text-center">
+              <div className="p-10 sm:p-14 text-center flex flex-col items-center">
                 {soldPopup.photoUrl ? (
                   <img
                     src={soldPopup.photoUrl}
                     alt={soldPopup.playerName}
                     style={{ objectPosition: getPlayerPhotoPosition(soldPopup.photoUrl) }}
-                    className="w-32 h-32 sm:w-40 sm:h-40 rounded-full object-cover mx-auto mb-6 border-4 border-red-400"
+                    className="w-36 h-36 sm:w-44 sm:h-44 rounded-full object-cover mb-6 border border-white/10 grayscale-[35%]"
                   />
                 ) : (
-                  <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full bg-gradient-to-br from-red-400 to-red-600 flex items-center justify-center mx-auto mb-6">
-                    <span className="text-5xl font-bold text-white/40">
+                  <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-bb-surf2 border border-white/10 flex items-center justify-center mb-6">
+                    <span className="bbv-num text-5xl text-bb-muted">
                       {soldPopup.playerName?.charAt(0)}
                     </span>
                   </div>
                 )}
-                <p className="text-red-500 text-sm font-bold uppercase tracking-widest mb-2">
-                  Unsold
-                </p>
-                <h3 className="text-2xl sm:text-3xl font-bold text-text mb-2">
+                <span className="rounded-lg border border-bb-unsold/50 px-3 py-1 text-sm font-bold tracking-[0.16em] text-bb-unsold mb-4">
+                  UNSOLD
+                </span>
+                <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
                   {soldPopup.playerName}
                 </h3>
               </div>
@@ -594,7 +594,7 @@ export const ProjectorScreen = () => {
               /* Sold Popup */
               <>
                 {/* Player Photo */}
-                <div className="w-full h-48 sm:h-64 relative">
+                <div className="w-full h-56 sm:h-72 relative bg-bb-surf2">
                   {soldPopup.photoUrl ? (
                     <img
                       src={soldPopup.photoUrl}
@@ -603,48 +603,45 @@ export const ProjectorScreen = () => {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-                      <span className="text-7xl font-bold text-white/20">
+                    <div className="w-full h-full flex items-center justify-center">
+                      <span className="bbv-num text-7xl text-bb-faint">
                         {soldPopup.playerName?.charAt(0)}
                       </span>
                     </div>
                   )}
-                  <div className="absolute top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-full font-bold text-sm uppercase tracking-wider shadow-lg">
-                    Sold!
+                  <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-bb-surf to-transparent" />
+                  <div className="absolute top-5 right-5 bbv-btn-gold px-5 py-2 rounded-full text-sm tracking-[0.18em] shadow-[0_8px_30px_rgba(242,182,48,0.35)]">
+                    SOLD
                   </div>
                 </div>
 
                 {/* Sold Details */}
-                <div className="p-6 sm:p-8 text-center">
-                  <h3 className="text-2xl sm:text-3xl font-bold text-primary mb-4">
+                <div className="px-8 pb-8 sm:px-10 sm:pb-10 -mt-6 relative text-center flex flex-col items-center gap-5">
+                  <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
                     {soldPopup.playerName}
                   </h3>
 
-                  <div className="bg-gradient-to-r from-primary to-accent rounded-xl p-4 sm:p-6 mb-4">
-                    <p className="text-white/70 text-sm uppercase tracking-wider mb-1">
-                      Selling Price
-                    </p>
-                    <p className="text-3xl sm:text-5xl font-bold text-secondary">
+                  <div className="w-full rounded-[22px] border border-white/[0.07] bg-[rgba(7,9,15,0.55)] px-6 py-5">
+                    <p className="bbv-label mb-1">Sold for</p>
+                    <p className="bbv-num bbv-goldtxt text-5xl sm:text-6xl tracking-tight leading-tight">
                       ₹{soldPopup.soldPrice.toLocaleString()}
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-center gap-3">
+                  <div className="flex items-center justify-center gap-4">
                     {soldPopup.teamLogo && (
                       <img
                         src={getImagePath("team-logo", soldPopup.teamLogo)}
                         alt={soldPopup.teamName}
-                        className="w-12 h-12 sm:w-16 sm:h-16 object-contain rounded-lg border-2 border-border"
+                        className="w-14 h-14 sm:w-16 sm:h-16 object-contain rounded-2xl bg-bb-surf2 border border-white/10 p-1.5"
                         onError={(e) => {
                           e.target.style.display = "none";
                         }}
                       />
                     )}
-                    <div>
-                      <p className="text-textLight text-sm uppercase tracking-wider mb-1">
-                        Bought By
-                      </p>
-                      <p className="text-xl sm:text-2xl font-bold text-text">
+                    <div className="text-left">
+                      <p className="bbv-label mb-0.5">Bought by</p>
+                      <p className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                         {soldPopup.teamName}
                       </p>
                     </div>

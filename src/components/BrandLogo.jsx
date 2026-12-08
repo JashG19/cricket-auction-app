@@ -1,41 +1,52 @@
-import bidblitzIcon from "/brand/bidblitz-icon.svg";
+import logoOnDark from "/brand/bidblitz-logo-on-dark.svg";
+import logoOnLight from "/brand/bidblitz-logo-on-light.svg";
+import iconOnDark from "/brand/bidblitz-icon-on-dark.svg";
+import iconOnLight from "/brand/bidblitz-icon-on-light.svg";
 
 /**
- * BidBlitz brand mark: lightning icon + "BidBlitz" wordmark.
+ * BidBlitz brand mark: the approved "B Monogram" (bolt through a B) with the
+ * BidBlitz wordmark. Files live in public/brand/ (from the final logo kit).
  *
- * This is the one place the BidBlitz logo is drawn. To switch to a
- * designed logo file, drop it in public/brand/ and change this component.
+ * This is the one place the BidBlitz logo is drawn.
  *
- * size: "sm" (header on phones), "md" (site header), "xl" (projector / LED wall)
- * showWordmark: false shows the icon only
+ * size: "sm" (headers), "md", "lg" (login, footers), "xl" (projector),
+ *       "hero" (home page)
+ * showWordmark: false shows the B icon only
+ * tone: "dark" (default, for dark backgrounds) or "light"
  */
 const SIZES = {
-  sm: { icon: "w-8 h-8", text: "text-lg" },
-  md: { icon: "w-10 h-10", text: "text-2xl" },
-  xl: { icon: "w-16 h-16", text: "text-5xl" },
+  sm: "h-8",
+  md: "h-10",
+  lg: "h-14",
+  xl: "h-16",
+  hero: "h-20 sm:h-28 lg:h-32",
 };
 
-export const BrandLogo = ({ size = "md", showWordmark = true, className = "" }) => {
-  const s = SIZES[size] || SIZES.md;
+export const BrandLogo = ({
+  size = "md",
+  showWordmark = true,
+  tone = "dark",
+  className = "",
+}) => {
+  const light = tone === "light";
+  const src = showWordmark
+    ? light
+      ? logoOnLight
+      : logoOnDark
+    : light
+      ? iconOnLight
+      : iconOnDark;
   return (
     <span
-      className={`inline-flex items-center gap-2 select-none ${className}`}
+      className={`inline-flex select-none items-center ${className}`}
       data-testid="bidblitz-logo"
     >
       <img
-        src={bidblitzIcon}
-        alt={showWordmark ? "" : "BidBlitz"}
-        aria-hidden={showWordmark ? "true" : undefined}
-        className={`${s.icon} flex-shrink-0 drop-shadow`}
+        src={src}
+        alt="BidBlitz"
+        draggable="false"
+        className={`${SIZES[size] || SIZES.md} w-auto max-w-full flex-shrink-0`}
       />
-      {showWordmark && (
-        <span
-          className={`${s.text} font-black tracking-tight leading-none whitespace-nowrap`}
-        >
-          <span className="text-white">Bid</span>
-          <span className="text-secondary">Blitz</span>
-        </span>
-      )}
     </span>
   );
 };

@@ -3,14 +3,22 @@ import { render, screen } from "@testing-library/react";
 import { BrandLogo } from "../BrandLogo";
 
 describe("BrandLogo", () => {
-  it("shows the BidBlitz wordmark by default", () => {
+  it("shows the full BidBlitz logo by default", () => {
     render(<BrandLogo />);
-    expect(screen.getByTestId("bidblitz-logo").textContent).toBe("BidBlitz");
+    const img = screen.getByAltText("BidBlitz");
+    expect(img.getAttribute("src")).toContain("bidblitz-logo-on-dark");
   });
 
-  it("icon-only mode keeps an accessible BidBlitz name", () => {
+  it("icon-only mode shows the B icon with an accessible BidBlitz name", () => {
     render(<BrandLogo showWordmark={false} />);
-    expect(screen.getByAltText("BidBlitz")).toBeTruthy();
-    expect(screen.getByTestId("bidblitz-logo").textContent).toBe("");
+    const img = screen.getByAltText("BidBlitz");
+    expect(img.getAttribute("src")).toContain("bidblitz-icon-on-dark");
+  });
+
+  it("light tone uses the logo made for light backgrounds", () => {
+    render(<BrandLogo tone="light" />);
+    expect(screen.getByAltText("BidBlitz").getAttribute("src")).toContain(
+      "bidblitz-logo-on-light",
+    );
   });
 });
