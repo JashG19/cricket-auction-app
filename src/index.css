@@ -543,7 +543,13 @@ body {
    main button, filled squad slots and wishlist. */
 .bbv {
   min-height: 100vh;
-  background: #07090f;
+  background-color: #070a12;
+  background-image:
+    radial-gradient(55% 45% at 88% -5%, rgba(242, 182, 48, 0.13), rgba(242, 182, 48, 0) 70%),
+    radial-gradient(60% 55% at 5% 0%, rgba(46, 84, 140, 0.38), rgba(46, 84, 140, 0) 70%),
+    radial-gradient(70% 50% at 50% 110%, rgba(30, 52, 92, 0.35), rgba(30, 52, 92, 0) 70%),
+    linear-gradient(180deg, #0d1628 0%, #0a1020 45%, #070a12 100%);
+  background-attachment: fixed;
   color: #f5f3ee;
   font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
 }

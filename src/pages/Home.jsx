@@ -236,7 +236,7 @@ export const Home = () => {
   const finished = featured.kind === "finished";
 
   return (
-    <div className="bbv flex flex-col bg-[radial-gradient(45%_45%_at_15%_18%,rgba(242,182,48,0.08),rgba(242,182,48,0)_70%),radial-gradient(50%_50%_at_80%_30%,rgba(242,182,48,0.06),rgba(242,182,48,0)_70%)]">
+    <div className="bbv flex flex-col">
       <main className="mx-auto flex w-full max-w-[1280px] flex-grow flex-col justify-between gap-10 px-8 pb-10 pt-12">
         <div className="flex flex-grow flex-wrap items-center gap-14">
           <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-9">
@@ -266,7 +266,7 @@ export const Home = () => {
           <section
             aria-label={fa ? fa.name : "No auctions yet"}
             className={`flex min-w-0 flex-[1_1_540px] flex-col gap-[18px] rounded-[28px] p-[26px] ${
-              featured.kind === "live" ? "bbv-livecard" : "bbv-card"
+              featured.kind === "none" ? "bbv-card" : "bbv-livecard"
             }`}
           >
             {loading ? (
