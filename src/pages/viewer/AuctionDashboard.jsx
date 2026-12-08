@@ -125,7 +125,6 @@ export const AuctionDashboard = () => {
         : [],
     [onBlock, group, liveState?.showBidLimits, teams, players, groups, settledBid, auctionMode, groupRules, groupOrder, squadSize],
   );
-  const canBid = limits.filter((l) => isActiveBidLimitStatus(l.status)).length;
 
   const sales = useMemo(() => recentSales(players), [players]);
   const purses = useMemo(
@@ -200,11 +199,6 @@ export const AuctionDashboard = () => {
                       </span>
                     </span>
                     <span className="flex flex-col gap-0.5 pb-2 text-sm text-bb-muted">
-                      {limits.length > 0 && (
-                        <span className="text-[15px] font-bold text-bb-txt">
-                          {canBid} of {limits.length} teams can bid
-                        </span>
-                      )}
                       <span>
                         Base {rupees(group?.base_price)}
                         {Number(group?.max_bid_cap) > 0 ? ` · Max ${rupees(group.max_bid_cap)}` : ""}
