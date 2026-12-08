@@ -5,6 +5,9 @@ import { db } from "../utils/firebaseConfig";
 export const useBidding = (auctionId, playerId) => {
   const [currentBid, setCurrentBid] = useState(0);
   const [bidHistory, setBidHistory] = useState([]);
+  // Which player currentBid/bidHistory belong to. Set together with them so
+  // anything saving the bid never pairs one player's bid with another player.
+  const [bidPlayerId, setBidPlayerId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -124,13 +127,14 @@ export const useBidding = (auctionId, playerId) => {
     }
   }, [bidHistory]);
 
-  const resetBid = useCallback((basePrice = 0) => {
+  const resetBid = useCallback((basePrice = 0, forPlayerId = null) => {
     try {
       setLoading(true);
       setError(null);
 
       setCurrentBid(basePrice);
       setBidHistory([]);
+      setBidPlayerId(forPlayerId);
       return basePrice;
     } catch (err) {
       setError(err.message);
@@ -140,9 +144,19 @@ export const useBidding = (auctionId, playerId) => {
     }
   }, []);
 
+  // Put back a bid saved before a page refresh, undo history included
+  const restoreBid = useCallback((amount, history = [], forPlayerId = null) => {
+    setError(null);
+    setCurrentBid(Number(amount) || 0);
+    setBidHistory(Array.isArray(history) ? history : []);
+    setBidPlayerId(forPlayerId);
+    return amount;
+  }, []);
+
   return {
     currentBid,
     bidHistory,
+    bidPlayerId,
     loading,
     error,
     incrementBid,
@@ -151,5 +165,6 @@ export const useBidding = (auctionId, playerId) => {
     addBidToHistory,
     undoLastBid,
     resetBid,
+    restoreBid,
   };
 };
