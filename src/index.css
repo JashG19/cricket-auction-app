@@ -536,3 +536,53 @@ body {
   }
 }
 
+
+/* ========== Viewer pages, Round 4 look ==========
+   Scoped to .bbv so admin pages keep their current look.
+   Ivory and greys everywhere; gold only for the live bid, active tab,
+   main button, filled squad slots and wishlist. */
+.bbv {
+  min-height: 100vh;
+  background: #07090f;
+  color: #f5f3ee;
+  font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+.bbv-num {
+  font-family: "Unbounded Variable", "Unbounded", system-ui, sans-serif;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.bbv-goldtxt {
+  background: linear-gradient(180deg, #ffe3a1 0%, #f2b630 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.bbv-card {
+  background: #0f131c;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.bbv-livecard {
+  background:
+    radial-gradient(80% 70% at 100% 0%, rgba(242, 182, 48, 0.18), rgba(242, 182, 48, 0) 65%),
+    #0f131c;
+  border: 1px solid rgba(242, 182, 48, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 30px 70px rgba(0, 0, 0, 0.45);
+}
+.bbv-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #7e8796;
+}
+.bbv-btn-gold {
+  background: linear-gradient(180deg, #ffe3a1, #f2b630);
+  color: #1a1300;
+  font-weight: 800;
+}
+.bbv :focus-visible {
+  outline: 2px solid #f2b630;
+  outline-offset: 2px;
+}
