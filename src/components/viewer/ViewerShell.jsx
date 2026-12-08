@@ -112,7 +112,7 @@ export const ViewerShell = ({
     <div
       className={`bbv flex flex-col ${fitPhone ? "max-md:h-[100dvh] max-md:min-h-0 max-md:overflow-hidden" : ""}`}
     >
-      <header className="sticky top-0 z-30 border-b border-bb-line bg-[#080b14]/95 backdrop-blur md:static md:bg-transparent md:backdrop-blur-0">
+      <header className="sticky top-0 z-30 border-b border-bb-line bg-[#080b14]/95 pt-[env(safe-area-inset-top)] backdrop-blur md:static md:bg-transparent md:pt-0 md:backdrop-blur-0">
         <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-3 px-4 md:h-16 md:gap-5 md:px-8">
           <Link
             to={ROUTES.HOME}
@@ -166,7 +166,7 @@ export const ViewerShell = ({
       </header>
       {showStrip && (
         // Pinned under the header on phones so the bid is always in view
-        <div className="sticky top-14 z-20 bg-[#080b14]/95 backdrop-blur md:static md:bg-transparent md:backdrop-blur-0">
+        <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 bg-[#080b14]/95 backdrop-blur md:static md:bg-transparent md:backdrop-blur-0">
           <LiveStrip auctionId={auctionId} />
         </div>
       )}
@@ -182,7 +182,7 @@ export const ViewerShell = ({
       {/* Phones: the four tabs sit at the bottom, within thumb reach */}
       <nav
         aria-label="Auction sections"
-        className="sticky bottom-0 z-30 grid h-[68px] grid-cols-4 border-t border-bb-line bg-[#0a0c12]/[0.97] pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="sticky bottom-0 z-30 grid h-[calc(68px+env(safe-area-inset-bottom))] grid-cols-4 border-t border-bb-line bg-[#080b14]/[0.97] pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         {TABS.map(({ key, label, Icon, to, end }) => {
           const on = key === active;

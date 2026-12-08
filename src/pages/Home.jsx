@@ -304,7 +304,7 @@ export const Home = () => {
 
   return (
     <div className="bbv flex flex-col">
-      <main className="mx-auto flex w-full max-w-[1280px] flex-grow flex-col justify-between gap-8 px-4 pb-8 pt-8 sm:gap-10 sm:px-8 sm:pb-10 sm:pt-12">
+      <main className="mx-auto flex w-full max-w-[1280px] flex-grow flex-col justify-between gap-8 px-4 pb-8 pt-[calc(2rem+env(safe-area-inset-top))] sm:gap-10 sm:px-8 sm:pb-10 sm:pt-12">
         {/* Phones: hero, auction card, then the links. Desktop: hero and links
             on the left, the auction card on the right. */}
         <div className="grid flex-grow grid-cols-1 content-center gap-6 sm:gap-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-x-14">
@@ -377,7 +377,7 @@ export const Home = () => {
           </div>
         </div>
       </main>
-      <footer className="flex h-12 flex-shrink-0 items-center justify-center gap-4 border-t border-bb-line text-[13px] text-bb-faint">
+      <footer className="flex h-[calc(3rem+env(safe-area-inset-bottom))] flex-shrink-0 pb-[env(safe-area-inset-bottom)] items-center justify-center gap-4 border-t border-bb-line text-[13px] text-bb-faint">
         <span>
           Built by{" "}
           <span className="mx-1 font-bold text-bb-gold">Jash &amp; Tej</span>
